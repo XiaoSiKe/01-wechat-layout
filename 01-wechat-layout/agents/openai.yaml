@@ -1,0 +1,4 @@
+interface:
+  display_name: "零一公众号排版"
+  short_description: "从真实素材写零一玩家文章，同稿比较十种排版，导出公众号长图与封面"
+  default_prompt: "使用 $01-wechat-layout，把这份素材写成零一玩家公众号稿，给我三款可对比的长图和选样页。"

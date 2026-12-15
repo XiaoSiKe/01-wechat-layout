@@ -1,0 +1,28 @@
+{
+  "title": "借一双没走过这条路的眼睛",
+  "genre": "recruit",
+  "sections": [
+    {"id": "opening", "blocks": [
+      {"type": "logo"},
+      {"type": "latin", "text": "PLAYTEST   /   02"},
+      {"type": "label", "text": "校园地图 · 模拟招募样稿"},
+      {"type": "title", "text": "想请你来\n走一次弯路"},
+      {"type": "intro", "text": "我们给活动室画了张地图。画图的人闭着眼睛也能找到那扇门，这恰好是麻烦所在。"}
+    ]},
+    {"id": "role", "blocks": [
+      {"type": "heading", "text": "找一位没来过的人"},
+      {"type": "body", "runs": [
+        {"text": "从校门口出发，只看地图。"},
+        {"text": "第一次停下来犹豫的时候，","highlight": true},
+        {"text": "拍下眼前的路口。能找到活动室当然好，找不到也请告诉我们，你最后看见了什么。"}
+      ]},
+      {"type": "pull", "text": "走错的那一段，正是我们最想看的。"}
+    ]},
+    {"id": "next", "blocks": [
+      {"type": "heading", "text": "再找一位住在附近的队友"},
+      {"type": "body", "text": "带着那张照片去看一眼。少画了一条岔路，还是路标被树挡住了？把能认出来的东西补回地图，留下修改日期，交给下一位第一次来的人。"},
+      {"type": "note", "text": "这是一份排版示例，没有开放报名。"},
+      {"type": "signoff"}
+    ]}
+  ]
+}

@@ -1,0 +1,187 @@
+"""Run with python -m unittest discover -s tests from the checkout."""
+
+import base64
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from PIL import Image, ImageChops
+from playwright.sync_api import sync_playwright
+
+SKILL = Path(__file__).resolve().parents[1] / "01-wechat-layout"
+sys.path.insert(0, str(SKILL / "scripts"))
+from editorial import read_article, review
+from render_longimage import block_html, browser_path, image_uri, path_for, validate
+from themes import THEMES, choose
+
+
+class Editorial(unittest.TestCase):
+    def test_evidence_preserved(self):
+        m = read_article(
+            "# 只排版\n\n大家一致认为，这是里程碑。\n原样保留 5.1%。\n\n## 复测\n尚未结束。"
+        )
+        before = json.dumps(m)
+        self.assertEqual({"归因", "拔高"}, {v["issue"] for v in review(m)})
+        self.assertEqual(before, json.dumps(m))
+        self.assertIn("。\n原样保留 5.1%。", m["sections"][0]["blocks"][1]["text"])
+
+    def test_chat_requires_confirmation_and_escapes_text(self):
+        b = {"type": "wechat_text", "text": "<b>大家一致</b>"}
+        with self.assertRaises(ValueError):
+            block_html(b, {}, SKILL, 750)
+        b["verified"] = True
+        self.assertIn("&lt;b&gt;", block_html(b, {}, SKILL, 750))
+        self.assertFalse(review({"sections": [{"id": "chat", "blocks": [b]}]}))
+
+    def test_selection(self):
+        self.assertEqual(len(choose({}, "all")), 10)
+        self.assertEqual(len(choose({"genre": "essay"})), 3)
+        self.assertEqual(choose({"themes": ["grove"]}, "beam"), ["beam"])
+        for bad in ["a,b", "orbit,orbit", "../orbit"]:
+            with self.assertRaises(ValueError):
+                choose({}, bad)
+
+    def test_unsafe_names_and_markup(self):
+        with self.assertRaises(ValueError):
+            path_for("@skill/../x", SKILL)
+        for bad in ["# X\n![y](https://example.com/a.png)", "# A\n# B", "## X"]:
+            with self.assertRaises(ValueError):
+                read_article(bad)
+        m = read_article("# A\n@signoff")
+        with self.assertRaises(ValueError):
+            validate(m, ["arch"], SimpleNamespace(prefix="../out", slice_height=100))
+
+    def test_redaction_then_crop_and_protect(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGB", (20, 16), "#1e1e1f").save(Path(d) / "source.png")
+            spec = {
+                "src": "source.png",
+                "crop": [2, 2, 16, 16],
+                "page_color": "#1e1e1f",
+                "redactions": [{"rect": [6, 6, 9, 9], "fill": "#223344"}],
+            }
+            with self.assertRaises(ValueError):
+                image_uri(spec, Path(d))
+            spec["protect"] = [[1, 1, 3, 3]]
+            data = image_uri(spec, Path(d)).split(",")[1]
+            with Image.open(io.BytesIO(base64.b64decode(data))) as im:
+                self.assertEqual(im.size, (14, 14))
+                self.assertEqual(im.getpixel((0, 0))[3], 0)
+                self.assertEqual(im.getpixel((2, 2)), (30, 30, 31, 255))
+                self.assertEqual(im.getpixel((4, 4)), (34, 51, 68, 255))
+
+
+class Browser(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name)
+
+    def export(self, m, *opts):
+        path = self.out / "input.json"
+        path.write_text(json.dumps(m), encoding="utf-8")
+        subprocess.run(
+            [
+                sys.executable,
+                str(SKILL / "scripts/render_longimage.py"),
+                "--manifest",
+                str(path),
+                "--out",
+                str(self.out),
+                *opts,
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+        )
+        return json.loads(
+            (self.out / "longimage-render-report.json").read_text(encoding="utf-8")
+        )
+
+    def test_themes_gallery_slices(self):
+        m = read_article((SKILL / "examples/player.md").read_text(encoding="utf-8"))
+        m["scale"] = 1
+        report = self.export(m, "--themes", "all", "--slice-height", "1180")
+        self.assertTrue(report["content_identical"])
+        self.assertEqual(
+            len(THEMES), len({r["layout_sha256"] for r in report["checks"]})
+        )
+        for row in report["checks"]:
+            self.assertTrue((self.out / row["cover"]).exists())
+            self.assertFalse(row["overflow"])
+            with Image.open(self.out / row["image"]) as im:
+                y = 0
+                for f in row["slices"]:
+                    with Image.open(self.out / f) as part:
+                        area = im.crop((0, y, im.width, y + part.height))
+                        self.assertIsNone(ImageChops.difference(area, part).getbbox())
+                        y += part.height
+                        self.assertFalse(
+                            any(
+                                g["y"] + 1 < y < g["y"] + g["h"] - 1
+                                for g in row["layout"]
+                            )
+                        )
+                self.assertEqual(y, im.height)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                executable_path=browser_path(p, os.getenv("LONGIMAGE_BROWSER"))
+            )
+            page = browser.new_page(viewport={"width": 1280, "height": 780})
+            page.goto((self.out / "longimage-gallery.html").as_uri())
+            for i in (0, 2):
+                page.locator("input").nth(i).check()
+            page.locator("#shortlist").click()
+            self.assertEqual(page.locator("article:visible").count(), 2)
+            page.locator("#sync").click()
+            panels = page.locator("article:visible .preview")
+            panels.first.focus()
+            panels.first.evaluate("el=>el.scrollTop=300")
+            page.wait_for_function(
+                "document.querySelectorAll('article:not([hidden]) .preview')[1].scrollTop>10",
+                timeout=3000,
+            )
+            page.locator("#shortlist").click()
+            self.assertEqual(page.locator("article:visible").count(), 10)
+            page.set_viewport_size({"width": 375, "height": 730})
+            self.assertTrue(
+                page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            )
+            page.goto((self.out / "longimage-cobalt.html").as_uri())
+            self.assertEqual(
+                page.locator("h2").evaluate_all("els=>els.map(h=>h.dataset.number)"),
+                ["01", "02", "03"],
+            )
+            browser.close()
+
+    def test_original_variants_and_tiled_capture(self):
+        m = read_article("# 测试\n\n## 留下记录\n" + "\n\n".join(["先试一次。"] * 58))
+        m["scale"] = 2
+        m["variants"] = [
+            {"name": "blue", "accent": "#64B5FF"},
+            {"name": "orange", "accent": "#FFAA64"},
+        ]
+        m["credits"] = {"content": "甲", "review": "乙"}
+        m["sections"][-1]["blocks"] += [
+            {"type": "body", "runs": [{"text": "原话以外", "highlight": True}]},
+            {
+                "type": "wechat_text",
+                "side": "right",
+                "verified": True,
+                "text": "收到。",
+            },
+            {"type": "signature"},
+        ]
+        report = self.export(m)
+        self.assertTrue(report["comparison_identical"])
+        self.assertGreater(report["checks"][0]["tiles"], 1)
+        self.assertEqual(report["checks"][0]["credits"], ["内容：甲", "审核：乙"])
+        self.assertNotEqual(
+            (self.out / "longimage-blue.png").read_bytes(),
+            (self.out / "longimage-orange.png").read_bytes(),
+        )
