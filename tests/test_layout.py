@@ -39,6 +39,38 @@ class Editorial(unittest.TestCase):
         self.assertIn("&lt;b&gt;", block_html(b, {}, SKILL, 750))
         self.assertFalse(review({"sections": [{"id": "chat", "blocks": [b]}]}))
 
+    def test_whole_paragraph_review_and_quotes(self):
+        m = read_article(
+            "# 合作记录\n\n「大家一致认为，这是一座里程碑。」\n\n这次试用换了一种办法。\n\n这次试用留下了一条记录。\n\n这次试用大家都在现场。\n\n这说明所有人都能独立完成这项工作。"
+        )
+        issues = review(m)
+        self.assertFalse(any(row["block"] == 2 for row in issues))
+        self.assertTrue(
+            {"连续起句", "推论范围"}.issubset({row["issue"] for row in issues})
+        )
+
+    def test_protect_words_and_orientation(self):
+        markup = block_html(
+            {"type": "body", "runs": [{"text": "地球 Online", "keep": True}]},
+            {},
+            SKILL,
+            750,
+        )
+        self.assertIn('class="tail">地球 Online', markup)
+        with tempfile.TemporaryDirectory() as d:
+            exif = Image.Exif()
+            exif[274] = 6
+            exif[315] = "private author"
+            Image.new("RGB", (22, 12), "red").save(Path(d) / "phone.jpg", exif=exif)
+            for spec, size in [
+                ({"src": "phone.jpg"}, (12, 22)),
+                ({"src": "phone.jpg", "crop": [14, 2, 20, 9]}, (6, 7)),
+            ]:
+                data = image_uri(spec, Path(d)).split(",")[1]
+                with Image.open(io.BytesIO(base64.b64decode(data))) as im:
+                    self.assertEqual(im.size, size)
+                    self.assertFalse(im.getexif())
+
     def test_selection(self):
         self.assertEqual(len(choose({}, "all")), 10)
         self.assertEqual(len(choose({"genre": "essay"})), 3)
@@ -146,6 +178,12 @@ class Browser(unittest.TestCase):
                 "document.querySelectorAll('article:not([hidden]) .preview')[1].scrollTop>10",
                 timeout=3000,
             )
+            page.locator("#jump").select_option(label="02　往回走几步")
+            errors = panels.evaluate_all("""els=>els.map(el=>{
+              const i=Number(document.querySelector('#jump').value);
+              return Math.abs(JSON.parse(el.dataset.y)[i]*el.clientWidth - el.scrollTop);
+            })""")
+            self.assertLess(max(errors), 2)
             page.locator("#shortlist").click()
             self.assertEqual(page.locator("article:visible").count(), 10)
             page.set_viewport_size({"width": 375, "height": 730})
@@ -158,6 +196,20 @@ class Browser(unittest.TestCase):
                 ["01", "02", "03"],
             )
             browser.close()
+
+    def test_own_cover_and_inline_plate(self):
+        m = read_article(
+            "@cover ![门口](@skill/examples/side-door.jpg)\n# 拐个弯\n\n@intro 在院子里。\n\n@plate ![另一张图](@skill/assets/backgrounds/grove.jpg)\n@caption 树影\n\n@coda 门开着。"
+        )
+        m["scale"] = 1
+        report = self.export(m, "--themes", "grove,beam", "--slice-height", "880")
+        self.assertTrue(report["content_identical"])
+        for row in report["checks"]:
+            self.assertEqual(len(row["image_scales"]), 2)
+            self.assertTrue((self.out / row["cover"]).exists())
+            src = (self.out / row["html"]).read_text(encoding="utf-8")
+            self.assertIn('alt="门口"', src)
+            self.assertIn('class="block coda"', src)
 
     def test_original_variants_and_tiled_capture(self):
         m = read_article("# 测试\n\n## 留下记录\n" + "\n\n".join(["先试一次。"] * 58))

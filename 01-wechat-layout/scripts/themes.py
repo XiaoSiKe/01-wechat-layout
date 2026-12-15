@@ -13,7 +13,7 @@ THEMES = {
     "beam": ("光隙邀请", "展览与短邀请 · 折光与对角留白", "#ffffff"),
     "folio": ("银盐画册", "人物与摄影 · 宋体刊头与黑白拼片", "#242424"),
     "cobalt": ("钴蓝图解", "产品与方法 · 轴测图与蓝色章节号", "#102fad"),
-    "grove": ("林间来信", "随笔与书信 · 远山与纸色正文", "#355531"),
+    "grove": ("林间来信", "随笔与书信 · 林荫与纸色正文", "#355531"),
     "arch": ("建筑档案", "项目与空间 · 透视柱廊与边栏索引", "#764226"),
 }
 
@@ -119,25 +119,6 @@ def arch():
     return "".join(parts)
 
 
-def grove():
-    parts = [
-        """<defs>
-      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b5bf90"/><stop offset=".44" stop-color="#faf1cd"/><stop offset=".99" stop-color="#b4c39c"/></linearGradient>
-      <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter></defs>
-      <rect width="750" height="700" fill="url(#sky)"/>
-      <circle cx="534" cy="218" r="63" fill="#fffde7"/>
-      <g filter="url(#soft)">"""
-    ]
-    for i, color in enumerate(["#adb897", "#74896b", "#495f40", "#1e402e", "#122b20"]):
-        points = " ".join(
-            f"{x},{281 + i * 72 + 56 * math.sin(x / 194 + 2.5 * i) + 14 * math.sin(x / 64 + i) + 4 * math.cos(x / 11):.0f}"
-            for x in range(-45, 810, 4)
-        )
-        parts.append(f'<polygon fill="{color}" points="-45,720 {points} 810,720"/>')
-    parts.append("</g>")
-    return "".join(parts)
-
-
 def flare():
     return """<defs>
     <linearGradient id="fire" x1="0" y1="1" x2="0.65" y2="0">
@@ -170,7 +151,6 @@ def art(theme):
         "terrain": terrain,
         "cobalt": cobalt,
         "arch": arch,
-        "grove": grove,
         "flare": flare,
         "violet": violet,
     }.get(theme)
@@ -182,17 +162,18 @@ def art(theme):
     )
 
 
-def stylesheet(theme, image):
+def stylesheet(theme, image, default_art=True):
     css = (Path(__file__).parent / "themes.css").read_text(encoding="utf-8")
-    if theme == "orbit":
-        css = css.replace(
-            "PLANET", image("@skill/assets/backgrounds/planet-clouds.png")
+    paths = {
+        "orbit": ("PLANET", "planet-clouds.png"),
+        "folio": ("CLOUDS", "grove.jpg"),
+        "grove": ("WOODS", "grove.jpg"),
+    }
+    for key, (token, name) in paths.items():
+        data = (
+            image("@skill/assets/backgrounds/" + name)
+            if default_art and theme == key
+            else ""
         )
-    else:
-        css = css.replace("PLANET", "")
-    return css.replace(
-        "CLOUDS",
-        image("@skill/assets/backgrounds/horizontal-clouds.png")
-        if theme == "folio"
-        else "",
-    )
+        css = css.replace(token, data)
+    return css

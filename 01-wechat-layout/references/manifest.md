@@ -20,11 +20,30 @@ uv run --python 3.12 --no-project --with-requirements requirements.txt python sc
 
 `--article` 接受 UTF-8 的简化 Markdown，见 [player.md](../examples/player.md)。用 `# ` 标题一次、`## ` 小节、`> ` 摘句、`![图注](相对路径)` 单独一行插入本地图片。图注在此处是 alt，若需要印在图下另写 `@caption 图注`。空行分段，段内的换行保留。行首可用 `@latin 英文刊头`、`@label 栏目`、`@intro 导语`、`@note 备注`。单行 `@logo` 和 `@signoff` 按需使用。其余标记（如行内加粗、网址、表格）按字面排出。已有其他格式的稿件，先按原文逐块转 JSON 并逐字核对。
 
-- `--check-text` 仅输出待复查的段落位置和提示，不截图，不改稿。空数组只表示没找到预设模式。
+- `--check-text` 仅输出待复查的段落位置和提示，不截图，不改稿。空数组只表示没找到预设模式。复查会略过已核对的聊天及成对中文引号里的文字，不能替代引语核查。
 - `--genre review|recruit|launch|essay|tech|gallery` 选推荐组。默认回顾。指定 `--themes all` 做十版，或用 `--themes grove,folio` 自选。一次选一版也可。
 - `--out` 默认为 outputs，`--prefix` 默认为 longimage。同名文件会覆盖，换稿请分目录。选样页 `前缀-gallery.html` 支持勾选对比和同步滚动，需连同关联文件一起保留。各版 HTML 内嵌图片和 Orbitron，中文字体依赖阅读设备。以 PNG 为交付定稿。
 - 主题首节按可选的 logo、latin、label 等刊头块，接一个 title，再接导语或正文。遵循此顺序会另存竖版首屏 PNG。横版分享封面需根据目标比例另排。第一节无标题或标题前已有正文时保留顺序，不自动生成封面。
-- 文本比较基于渲染后的内容、图像替代文本和原有换行，排除装饰序号。`content_identical` 要为 true。主题之间允许尺寸和排版变化，`layout_identical` 和 `comparison_identical` 可能为 false。 `short_last_line_blocks` 用全文从 1 起算的块号列出正文、导语、摘句和备注里自动换行后尾行不足三个非标点字符的段落。人工换行仍需目视确认。手动比对原稿，检查字形缺失、遮挡、装饰序号、隐私和素材本身。
+- 文本比较基于渲染后的内容、图像替代文本和原有换行，排除装饰序号。`content_identical` 要为 true。主题之间允许尺寸和排版变化，`layout_identical` 和 `comparison_identical` 可能为 false。 `short_last_line_blocks` 用全文从 1 起算的块号列出标题、正文、导语、摘句、收尾和备注里自动换行后尾行不足三个非标点字符的段落。人工换行仍需目视确认。手动比对原稿，检查字形缺失、遮挡、装饰序号、隐私和素材本身。
+
+## 图片与结尾
+
+```md
+@cover ![树影](@skill/assets/backgrounds/grove.jpg)
+# 地图上那棵树
+
+@intro 画到最后，你把香樟删了。树冠太大，遮住了楼名。
+
+@plate ![半开的绿门](@skill/examples/side-door.jpg)
+@caption 院子里，香樟树下。　／　AI 示意插画
+
+@coda 「快到了说一声，我下楼接你。」
+```
+
+- `@cover` 每篇最多一次，替换内置主题绘图，按原比例展示。普通稿件写相对路径，例如 `@cover ![封面](images/cover.jpg)`。JSON 用顶层 `"cover_image":{"src":"images/cover.jpg","alt":"封面"}`。限新主题使用，首节标题须在正文之前。不要同时指定首节背景与封面图，以免干扰阅读。
+- `@plate` 是按主题排放的正文图，JSON 中用 `"type":"plate"` 配合 src、alt 和可选裁剪参数。和普通 image 的区别是左右伸出、边框、图注位置由主题决定。要求精确宽度用 image。未经编辑的相机照片按方向信息显示。使用裁剪、遮挡、模糊等坐标时则沿用旧清单的原始像素坐标，先核实方向。
+- `@coda` 是结尾的一段正文，JSON 中用 `"type":"coda"` 和 text。它不会自动添加署名或标语。
+- 选样页「翻到」可定位导语、章节、插图、结尾。点「同步滚动」会按段落坐标对齐各版，接近文末时受剩余高度限制。点击「原图」复核细节。
 
 ## 结构化输入
 
@@ -52,7 +71,7 @@ uv run --python 3.12 --no-project --with-requirements requirements.txt python sc
 
 支持 `title`、`heading`、`body`、`intro`、`note`、`label`、`caption`、`latin`、`logo`、`image`、`pull`、`signoff`、`signature`。
 
-文字用 `text` 或 `runs`；runs项含 `text`、`highlight`。换行写 `\n`。渲染器转义HTML，不能在字符串嵌任意标签。可用 `margin_top` 调整间距；正文可改 `size`，但标题加粗和白色口号等核心规则保持。`intro` 适合事实自然分行，第二段形式可用 `note`。
+文字用 `text` 或 `runs`；runs 项含 `text`、`highlight`。要让一个短名称或数字与单位同行，可写 `{"text":"地球 Online","keep":true}`，过长则可能溢出。换行写 `\n`。渲染器转义HTML，不能在字符串嵌任意标签。可用 `margin_top` 调整间距；正文可改 `size`，但标题加粗和白色口号等核心规则保持。`intro` 适合事实自然分行，第二段形式可用 `note`。
 
 `signature` 原生输出中文白色口号、原资产英文、两行署名。若使用，放在最后一次，需提供已确认的 credits.content 和 credits.review。仅需品牌收尾用 `signoff`，普通文章可两者都不放。
 

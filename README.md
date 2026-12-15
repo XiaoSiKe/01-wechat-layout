@@ -1,13 +1,13 @@
 <h1 align="center">📰 零一公众号排版</h1>
 
-<p align="center">把一篇稿子排成十种长图，放在一起滚动看，选出最适合读完的那一版。</p>
+<p align="center">从一件小事写起。用十种版式，读同一篇文章。</p>
 
 <p align="center"><a href="https://github.com/XiaoSiKe/01-wechat-layout/releases/latest/download/01-wechat-layout.zip">下载 Skill</a> · <a href="https://github.com/XiaoSiKe/01-wechat-layout/releases/latest/download/player-gallery.zip">下载十版样稿</a> · <a href="#安装">安装</a> · <a href="#怎么用">怎么用</a> · <a href="01-wechat-layout/references/voice.md">零一写作手册</a></p>
 
-<p align="center"><img src="docs/themes.jpg" alt="《把鼠标交给队友》十种排版的首屏对照，包含黑白、红黑、青蓝、紫夜、线稿、宋体画册、技术图解和自然纸色" width="100%"></p>
+<p align="center"><img src="docs/themes.jpg" alt="《地图上那棵树》十种排版的首屏对照，包含黑白、红黑、青蓝、紫夜、线稿、宋体画册、技术图解和自然纸色" width="100%"></p>
 
 > [!IMPORTANT]
-> 想先看效果，下载十版样稿并完整解压，打开 <code>player-gallery.html</code>。勾选喜欢的款式，点「只看勾选」和「同步滚动」就能比较正文。写稿和改稿由使用 Skill 的助手完成，渲染器在本地生成图片，不会把文章发到公众号。
+> 想先看效果，下载十版样稿并完整解压，打开 <code>player-gallery.html</code>。勾选喜欢的款式，点「只看勾选」。用「翻到」跳到同一节，再开「同步滚动」对照正文。写稿和改稿由使用 Skill 的助手完成，渲染器在本地生成图片，不会把文章发到公众号。
 
 ## 怎么用
 
@@ -32,13 +32,25 @@
 
 ## 零一的文章怎么写
 
-写共创，先看哪位玩家做了选择，队友发现了什么，作品到了别人手里又发生了什么。比如[《把鼠标交给队友》](01-wechat-layout/examples/player.md)里假设你做了一张校园地图，想看看队友能不能自己找到活动室。
+[《地图上那棵树》](01-wechat-layout/examples/player.md) 写了一次假想的试用。画地图的人嫌树冠遮住了楼名，把香樟删了。朋友找不到路，他伸手一指，脱口而出的第一句却是“绕过那棵大香樟”。
 
-> 先别说。你一开口，他当然能走到终点。可明天独自站在校门外的那个人，身边没有你。
+文章写到这里，画地图的人决定去给门拍张照。
 
-一句“点这里”能帮眼前的人过关，也会藏起地图最该改的地方。这篇样稿把零一玩家的「地球 Online」写进了一件读者自己就能试的小事。
+> 可要是朋友已经看得见那块绿漆，他还用得着这张照片吗？
+>
+> 你举着手机往回走，一直退到刚才鼠标兜圈的地方。
 
-[写作手册](01-wechat-layout/references/voice.md) 里有保留作者口吻、核实引语、写清取舍的改稿示例。文字检查只提示可疑表达。用到真实聊天时，还要[逐张核对截图与隐私](01-wechat-layout/references/source-privacy.md)。
+![同一节在星际原刊、银盐画册和林间来信中的实际排版，展示摘句、插画与图注](docs/reading.jpg)
+
+到了文末，谁该在这张地图上署名，读者或许已经有了答案。
+
+- [零一写作手册](01-wechat-layout/references/voice.md) 讲怎样从素材里辨出玩家的选择、队友的贡献和还没有得到验证的判断。
+- [中文改稿练习](01-wechat-layout/references/revision.md) 用同一组事实演示如何调语序、保留迟疑、缩小结论，也讲一句话说到哪里可以停。
+- 文字复查会提示重复起句、整段复述、过度推论和套话，原文保持不动。它不能判断文章由谁写成。真实聊天另需[逐张核实授权与隐私](01-wechat-layout/references/source-privacy.md)。
+
+## 带着自己的照片来排
+
+在稿件里用 `@cover` 指定首图，`@plate` 插入正文大图，`@caption` 写图注，`@coda` 留一句收尾。每项都可省略。封面和插图会保留照片比例。只想排原文，交给助手时说明“只排版，不改字”。
 
 ## 安装
 

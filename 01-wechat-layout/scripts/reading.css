@@ -1,0 +1,86 @@
+/* Article typography. Keep user-given line breaks and paragraph order. */
+main {line-break:strict}
+:is(.body,.intro,.note,.pull,.heading,.caption,.coda,.title) {
+  white-space:pre-wrap; word-break:normal; font-kerning:normal;
+}
+:is(.intro,.pull,.heading,.title,.coda) {text-wrap:balance}
+:is(.title,.heading,.coda) {line-height:1.42}
+.body {font-size:31px; letter-spacing:.014em; line-height:1.87}
+.body+.body {margin-top:30px}
+.intro {font-size:35px;line-height:1.72}
+.caption {font-size:23px;letter-spacing:.025em}
+.pull {line-height:1.57;letter-spacing:.01em}
+:is(.front,.plate){margin:54px 0 0;padding:0}
+.front img {display:block;width:100%;height:auto}
+.cover .front {margin-block:50px}
+:is(.grove,.terrain) .front {order:2;margin-bottom:0}
+.plate+.caption {margin-top:17px}
+.plate+.caption+.body {margin-top:52px}
+.coda {margin:62px 0 0;font:700 39px/1.67 var(--serif);color:var(--ink)}
+.signature {margin-top:100px;padding-block:71px 84px}
+.slogan {font-size:37px;letter-spacing:.03em}
+.english-signature {max-width:93%;margin-top:19px}
+.credits {margin-top:38px}
+/* Dark titles and light trails */
+.orbit .heading {padding-left:0;border:0;display:flex;align-items:baseline;gap:24px}
+.orbit .heading:before {content:attr(data-number);font:400 21px/1 Orbitron;color:#b4c3d7;border-top:1px solid;padding-top:10px}
+.orbit .pull {border:none;padding:0 22px 0 66px;position:relative;font-size:42px}
+.orbit .pull:before {content:"";position:absolute;top:.6em;left:0;width:30px;height:30px;border-radius:50%;box-shadow:inset 4px 3px #f1f6ff;transform:rotate(-28deg)}
+.orbit .plate,.beam .plate,.flare .plate {margin-inline:-54px}
+.orbit .plate+.caption,.beam .plate+.caption {text-align:right}
+.orbit .coda {padding:48px 0 0;border-top:1px solid var(--hair);font-weight:400}
+.flare .cover{border-width:5px}
+.flare .heading {position:relative;padding-left:77px}
+.flare .heading:before {position:absolute;left:0;top:4px;width:44px;margin:0;line-height:1.05}
+.flare .pull {font-size:42px; padding:20px 0 20px 28px; border-right:4px solid;margin-right:-26px;padding-right:26px}
+.flare .plate+.caption {border-left:29px solid #ff4328;padding-left:12px}
+.flare .coda {text-align:right;color:#ff8668;font-family:var(--sans);font-style:italic}
+.tide .art:before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse 30% 13% at 40% 56%,#85fbe066,transparent),radial-gradient(ellipse 60% 24% at 90% 60%,#2ce2ff55,transparent);transform:skewY(-26deg)}
+.tide .heading {border:0;display:flex;align-items:center;gap:26px}
+.tide .heading:after {content:"";flex:1;height:1px;background:linear-gradient(90deg,#75f7da,transparent)}
+.tide .pull {background:transparent;border-left:2px solid #83ead9;font-size:37px;padding:0 0 0 30px;color:#a5f6e7}
+.tide .plate {margin-right:-54px}
+.tide .coda {color:#aefff1;text-align:right;font-weight:400}
+.violet .heading {padding-top:27px}
+.violet .heading:before {letter-spacing:.09em;font-size:21px}
+.violet .plate {margin-inline:22px}
+.violet .plate+.caption,.violet .coda {text-align:center}
+.violet .coda {color:#f2dafa}
+.violet .pull {padding-block:6px}
+.terrain .heading:before {height:23px;width:76px;background:linear-gradient(135deg,transparent 47%,#a9aaac 48% 50%,transparent 51%) 0 0/22px 22px;margin-bottom:28px}
+.terrain .plate,.cobalt .plate {padding:15px;background:
+  linear-gradient(currentColor,currentColor) top left,
+  linear-gradient(currentColor,currentColor) top right,
+  linear-gradient(currentColor,currentColor) bottom left,
+  linear-gradient(currentColor,currentColor) bottom right;
+  background-size:8px 8px;background-repeat:no-repeat}
+.terrain .coda,.terrain .caption{text-align:center}
+.terrain .coda{font-family:var(--sans);font-weight:400;letter-spacing:.06em}
+.beam .pull {font-weight:400}
+.beam .heading {padding-bottom:22px;font-weight:700}
+.beam .coda {font-family:var(--sans);text-align:right}
+.beam .coda:before {display:block;content:"↘";text-align:left;font:400 56px/1 Arial;margin-bottom:16px}
+/* Paper editions */
+.folio .body {font:400 33px/1.87 var(--serif);letter-spacing:.008em}
+.folio .heading {font-size:49px;letter-spacing:-.025em}
+.folio .pull {position:relative;border-top:1px solid var(--ink);font-size:43px;padding-bottom:0}
+.folio .plate {margin-left:-54px;margin-right:18px}
+.folio .plate+.caption {text-align:right;margin-right:18px}
+.folio .coda {font:700 47px/1.48 var(--serif);border-top:2px solid;padding-top:40px}
+.cobalt .heading {display:flex;gap:19px;align-items:baseline}
+.cobalt .heading:before {margin:0;flex:none;font-size:22px}
+.cobalt .pull {color:#112679;border:0;border-left:5px solid #173cc4;background:#e7edfb;font-size:36px;padding:25px 32px}
+.cobalt .caption {color:#304aa8}
+.cobalt .coda {font-family:var(--sans);margin-top:64px;padding-top:32px;border-top:2px solid #1639b2}
+.grove .heading {font-size:46px;letter-spacing:.04em}
+.grove .body {font-size:31px;line-height:1.99;letter-spacing:.02em;text-indent:0}
+.grove .intro {font-size:36px;line-height:1.85}
+.grove .pull {border:0;margin:55px 36px;padding:0;line-height:1.7;font-weight:400}
+.grove .plate {margin-inline:-54px}
+.grove .plate+.caption {text-align:center;color:#556044}
+.grove .coda {text-align:center;font:700 40px/1.7 var(--serif);margin:55px auto 0;color:#263e23}
+.arch .heading {font-size:44px}
+.arch .plate {margin-inline:68px -54px}
+.arch .plate+.caption {margin-left:68px}
+.arch .pull {font-weight:500;font-family:var(--serif);font-size:40px}
+.arch .coda {font-family:var(--sans);margin-left:68px;padding-top:29px;border-top:1px solid var(--hair)}

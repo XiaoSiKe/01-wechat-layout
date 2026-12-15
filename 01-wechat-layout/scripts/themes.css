@@ -44,7 +44,7 @@ main:not(:has(.signature)){padding-bottom:90px}
 .flare .pull {color:#ff876b; border:0; font:italic 700 46px/1.5 var(--sans); text-align:right}
 .tide {--page:#03070a; --hair:#337a77}
 .tide .cover {background:radial-gradient(ellipse 78% 44% at -6% 47%,#42fcd9 0%,#079fae 27%,#113a5a 64%,transparent 90%),radial-gradient(ellipse 38% 74% at 103% 97%,#006678,transparent),#020308; padding-bottom:90px}
-.tide .art {height:50cqw;background:radial-gradient(ellipse at 98% 60%,#2d77de,transparent 52%);mask-image:linear-gradient(transparent,#000 45%,transparent)}
+.tide .art {height:60cqw;background:radial-gradient(ellipse at 98% 60%,#2d77de,transparent 52%);mask-image:linear-gradient(transparent,#000 45%,transparent)}
 .tide .title{text-align:right; font-size:83px;letter-spacing:-.05em}
 .tide .mast .label{text-align:right}
 .tide .heading {display:table; max-width:100%; padding:0 0 14px; border-bottom:3px solid #75f7da}
@@ -69,7 +69,7 @@ main:not(:has(.signature)){padding-bottom:90px}
 .terrain .pull {text-align:center;border:0; font-family:var(--sans);font-weight:400}
 .beam {--page:#101010}
 .beam .cover {background:linear-gradient(154deg,#020202 30%,#252527 80%,#101010)}
-.beam .art {height:67cqw; background:conic-gradient(from 106deg at 35% 38%,transparent 0deg,#545457 9deg,#a9a9ac 86deg,#fff 93deg,#333338 108deg,transparent 190deg); filter:blur(9px); mask-image:radial-gradient(ellipse 68% 53% at 44% 45%,#000 4%,transparent)}
+.beam .art {height:73cqw; background:conic-gradient(from 106deg at 35% 38%,transparent 0deg,#545457 9deg,#a9a9ac 86deg,#fff 93deg,#333338 108deg,transparent 190deg); filter:blur(9px); mask-image:radial-gradient(ellipse 68% 53% at 44% 45%,#000 4%,transparent)}
 .beam .title {font-size:64px; text-align:right; margin-top:0;position:relative}
 .beam .cover {padding-bottom:70px}
 .beam .title:before {content:"↘";display:block;text-align:left;font:400 88px/1 Arial}
@@ -81,7 +81,7 @@ main:not(:has(.signature)){padding-bottom:90px}
 :is(.folio,.cobalt,.grove,.arch) .mast .logo {background:#000; padding:16px 18px}
 .folio .cover {border-bottom:2px solid; padding-top:46px}
 .folio .mast {padding-bottom:22px; border-bottom:1px solid}
-.folio .art {margin:44px 0; height:53cqw; background:url(CLOUDS) 46% 53% / 155% auto; clip-path:polygon(0 0,63% 0,63% 100%,65% 100%,65% 24%,100% 24%,100% 100%,0 100%)}
+.folio .art {margin:44px 0; height:53cqw; background:url(CLOUDS) 77% 51% / 128% auto;filter:grayscale(1) contrast(1.13); clip-path:polygon(0 0,63% 0,63% 100%,65% 100%,65% 24%,100% 24%,100% 100%,0 100%)}
 .folio .title,.folio .heading,.grove .title,.grove .heading {font-family:var(--serif)}
 .folio .title {font-size:85px; line-height:1.22}
 .folio .intro {font-family:var(--serif);font-size:37px}
@@ -96,11 +96,25 @@ main:not(:has(.signature)){padding-bottom:90px}
 .cobalt .pull {background:#e2e9fc;font-family:var(--sans);padding:38px; border:0}
 .grove {--page:#f1eee1; --ink:#253c26; --copy:#2a342a; --hair:#aaaf92}
 .grove .cover {text-align:center; padding-bottom:0}
-.grove .art {height:77cqw; margin-top:28px; mask-image:linear-gradient(transparent,#000 26%,#000 73%,transparent)}
+.grove .cover:not(:has(.front)){
+  padding-bottom:36cqw; min-height:122cqw; color:#fffefa;
+  --sub:#f8f5e9;
+}
+.grove .cover:not(:has(.front)) .mast .logo{background:none;padding:0}
+.grove .art {
+  position:absolute; inset:0; height:auto; margin:0;
+  background:linear-gradient(170deg,#07170ed9,#0b1e137d 40%,transparent 78%),
+    url(WOODS) 55% 50% / cover no-repeat;
+  mask-image:linear-gradient(#000 67%,transparent 100%);
+}
+.grove .art+.title {margin-block:auto; padding:65px 0 0; font-size:79px}
+.grove .art+.title .accent{color:#fff5bb}
+.grove .cover:not(:has(.front)) .label{letter-spacing:.12em;margin-top:50px}
+.grove .cover:not(:has(.front)){margin-bottom:18px}
 .grove .title {font-size:72px; line-height:1.46; letter-spacing:.05em}
 .grove .intro,.grove .heading,.grove .pull {text-align:center; font-family:var(--serif)}
 .grove .body {line-height:2.03;text-indent:2em}
-.grove .heading:before {content:"✳";display:block;margin-bottom:22px;font:normal 33px/1 sans-serif}
+.grove .heading:before {content:"";display:block;width:44px;height:19px;transform:rotate(-26deg);border-radius:96% 0 96% 0;background:linear-gradient(156deg,#728255 47%,transparent 48% 53%,#4a663c 54%);margin:0 auto 30px}
 .arch {--page:#eeeae4; --ink:#39271c; --copy:#382e26; --hair:#a18a79}
 .arch .art {margin:48px 0; height:65cqw}
 .arch .cover {border-bottom:1px solid var(--ink)}

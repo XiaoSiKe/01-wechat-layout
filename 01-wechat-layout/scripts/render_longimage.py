@@ -18,7 +18,7 @@ from pathlib import Path
 
 from editorial import read_article, review
 from gallery import gallery
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageOps
 from playwright.sync_api import sync_playwright
 from themes import THEMES, art, choose, stylesheet
 
@@ -51,7 +51,18 @@ def rect_checked(rect, size):
 
 
 def image_uri(spec, base):
-    im = Image.open(path_for(spec["src"], base)).convert("RGBA")
+    # Existing crop/privacy rectangles use the original encoded pixel grid.
+    operations = {
+        "redactions",
+        "blurs",
+        "crop",
+        "page_color",
+        "transparent_black",
+        "protect",
+    }
+    edited = not operations.isdisjoint(spec)
+    with Image.open(path_for(spec["src"], base)) as source:
+        im = (source if edited else ImageOps.exif_transpose(source)).convert("RGBA")
     draw = ImageDraw.Draw(im)
     for entry in spec.get("redactions", []):
         l, t, r, b = rect_checked(entry["rect"], im.size)
@@ -101,6 +112,12 @@ def image_uri(spec, base):
                 elif level < 25:
                     pixels[x, y] = red, green, blue, round(alpha * (level - 10) / 15)
     buf = io.BytesIO()
+    im.info.clear()
+    # Lossless for screenshots and all pixel operations. Re-encode photo assets
+    # without EXIF, embedded thumbnails or other source metadata.
+    if Path(spec["src"]).suffix.lower() in {".jpg", ".jpeg"} and not edited:
+        im.convert("RGB").save(buf, format="JPEG", quality=94)
+        return uri_bytes(buf.getvalue(), "image/jpeg")
     im.save(buf, format="PNG")
     return uri_bytes(buf.getvalue(), "image/png")
 
@@ -116,7 +133,7 @@ def rich(block):
         text = run["text"]
         ending = text[-6:]
         bind = (
-            block.get("type") in ("body", "intro", "note", "pull")
+            block.get("type") in ("body", "intro", "note", "pull", "coda")
             and "\n" not in full
             and i == last
             and len(text) >= 6
@@ -132,6 +149,8 @@ def rich(block):
             if bind
             else html.escape(text).replace("\n", "<br>")
         )
+        if run.get("keep") and "\n" not in text:
+            value = '<span class="tail">' + html.escape(text) + "</span>"
         result.append(
             ('<span class="accent">' if run.get("highlight") else "")
             + value
@@ -184,6 +203,10 @@ def block_html(block, manifest, base, width):
             label = f'<div class="wx-label">{label}</div>'
         message = html.escape(block["text"])
         return f'<div class="block wx {side}" style="{style}">{avatar}<div class="wx-msg">{label}{message}</div></div>'
+    if kind == "plate":
+        url = image_uri(block, base)
+        alt = html.escape(block.get("alt", ""), quote=True)
+        return f'<figure class="block picture plate" style="{style}"><img src="{url}" alt="{alt}"></figure>'
     if kind == "image":
         img_width = float(block.get("width", width - 108))
         if img_width > width:
@@ -195,6 +218,7 @@ def block_html(block, manifest, base, width):
         return f'<figure class="block picture{" wx-glow" if block.get("glow") and "page_color" in block else ""}"  style="{style}"><img src="{image_uri(block, base)}" alt="{html.escape(block.get("alt", ""), quote=True)}"></figure>'
     tags = {
         "pull": "aside",
+        "coda": "p",
         "title": "h1",
         "heading": "h2",
         "body": "p",
@@ -214,6 +238,10 @@ def document(manifest, base, accent, theme=None):
     font = (SKILL / "assets/fonts/Orbitron.ttf").read_bytes()
     sections = []
     chapter = 0
+    cover_image = manifest.get("cover_image")
+    if cover_image and not theme:
+        raise ValueError("Use themes with cover_image, not classic variants")
+    placed = False
     for index, section in enumerate(manifest["sections"]):
         bg_html = ""
         if section.get("background"):
@@ -239,7 +267,12 @@ def document(manifest, base, accent, theme=None):
                 b["type"] in ("logo", "latin", "label") for b in items[:end]
             ):
                 top = "".join(parts[:end])
-                graphic = art(theme) if not bg_html else '<div class="art"></div>'
+                if cover_image:
+                    alt = html.escape(cover_image.get("alt", ""), quote=True)
+                    graphic = f'<figure class="front"><img alt="{alt}" src="{image_uri(cover_image, base)}"></figure>'
+                    placed = True
+                else:
+                    graphic = art(theme) if not bg_html else '<div class="art"></div>'
                 parts[: end + 1] = [
                     f'<header class="cover"><div class="mast">{top}</div>{graphic}{parts[end]}</header>'
                 ]
@@ -248,6 +281,8 @@ def document(manifest, base, accent, theme=None):
         sections.append(
             f'<section id="{html.escape(section["id"], quote=True)}" style="margin-top:{margin}px">{bg_html}<div class="content">{blocks}</div></section>'
         )
+    if cover_image and not placed:
+        raise ValueError("Place title before the body for cover_image")
     css = (
         """
     @font-face{font-family:Orbitron;src:url(FONT) format("truetype");font-weight:100 900;font-display:block}
@@ -260,6 +295,7 @@ def document(manifest, base, accent, theme=None):
     .title{font-family:"DengXian","Microsoft YaHei",sans-serif;font-size:66px;font-weight:700;line-height:1.5;letter-spacing:0}
     .heading{font-family:"DengXian","Microsoft YaHei",sans-serif;font-size:43px;font-weight:700;line-height:1.6;letter-spacing:0;margin-bottom:40px}
     .body,.intro{font-size:29px;line-height:1.95;font-weight:400;color:#ddd}.intro{font-size:30px;line-height:1.85;color:#eee}.note{font-size:27px;line-height:1.95;color:#c8c8c8}.caption{font-size:22px;line-height:1.8;color:#999;margin-top:20px}
+    .plate{margin:48px 0 0}.coda{font-size:36px;line-height:1.7}.pull{font-size:38px;line-height:1.65}
     .picture img{display:block;width:100%;height:auto}.picture{position:relative}.accent{color:ACCENT}.tail{white-space:nowrap}
     .wx{display:flex;align-items:flex-start;gap:20px;padding:0 9px;position:relative;isolation:isolate}
     .wx img{flex:none;width:54px;height:54px;object-fit:cover;border-radius:7px}
@@ -277,7 +313,13 @@ def document(manifest, base, accent, theme=None):
         .replace("ACCENT", accent)
     )
     if theme:
-        css += stylesheet(theme, lambda src: image_uri({"src": src}, base))
+        css += stylesheet(
+            theme,
+            lambda src: image_uri({"src": src}, base),
+            default_art=not cover_image
+            and not manifest["sections"][0].get("background"),
+        )
+        css += (SKILL / "scripts/reading.css").read_text(encoding="utf-8")
         if any(s.get("background") for s in manifest["sections"]):
             css += "section:has(.background) .cover,section:has(.background) .art{background:none}"
     license = (SKILL / "assets/fonts/OFL.txt").read_text(encoding="utf-8")
@@ -382,7 +424,11 @@ def slices(im, geometry, scale, limit, out, prefix, cover_height):
         edge = prev["y"] + prev["h"]
         if edge > block["y"] or block["y"] < cover_height or "heading" in prev["type"]:
             continue
-        if "caption" in block["type"]:
+        if (
+            "caption" in block["type"]
+            or "coda" in block["type"]
+            or ("plate" in block["type"] and "pull" in prev["type"])
+        ):
             continue
         safe.add(round((max(edge, cover_height) + block["y"]) * scale / 2))
     cuts = [0]
@@ -446,7 +492,7 @@ def render(page, m, base, variant, args, out, work):
     })""")
     # Find very short last lines in prose without exposing the text in the report.
     short_lines = page.locator(".block").evaluate_all(r"""els=>els.flatMap((el,index)=>{
-      if(!el.matches(".body,.intro,.note,.pull") || el.querySelector("br"))return [];
+      if(!el.matches(".body,.intro,.note,.pull,.coda,.title,.heading") || el.querySelector("br"))return [];
       const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
       const range=document.createRange(), rows=[];
       let node;
@@ -469,6 +515,12 @@ def render(page, m, base, variant, args, out, work):
     geometry = page.locator(".block").evaluate_all("""els=>els.map(e=>{
         const r=e.getBoundingClientRect();return {type:e.className,x:r.x,y:r.y,w:r.width,h:r.height}
     })""")
+    # Skip cover decorations. Other blocks have the same order across themes.
+    reading_points = [
+        round(max(0, g["y"] - 30) / width, 6)
+        for g in geometry
+        if g["type"].split()[1] not in ("title", "label", "latin", "logo")
+    ]
     height = page.evaluate("document.documentElement.scrollHeight")
     png = out / (prefix + ".png")
     tiles = screenshot(page, png, width, height, scale, work)
@@ -507,10 +559,13 @@ def render(page, m, base, variant, args, out, work):
         "text_sha256": sha(json.dumps(text)),
         "layout_sha256": sha(json.dumps(geometry, sort_keys=True)),
         "layout": geometry,
+        "reading_points": reading_points,
         "slices": files,
         "background_sections": sum(bool(s.get("background")) for s in m["sections"]),
         "protected_chat_images": sum(bool(b.get("transparent_black")) for b in blocks),
-        "image_scales": page.locator("figure.picture img").evaluate_all(
+        "image_scales": page.locator(
+            "figure.picture img,figure.front img"
+        ).evaluate_all(
             "(els,s)=>els.map(e=>({source_width:e.naturalWidth,output_width:Math.round(e.width*s),upscale:+(e.width*s/e.naturalWidth).toFixed(2)}))",
             scale,
         ),
@@ -625,7 +680,18 @@ def main():
     )
     selector = out / (args.prefix + "-gallery.html")
     selector.write_text(
-        gallery(reports, m.get("title", "零一公众号排版"), findings), encoding="utf-8"
+        gallery(
+            reports,
+            m.get("title", "零一公众号排版"),
+            findings,
+            [
+                b
+                for s in m["sections"]
+                for b in s["blocks"]
+                if b["type"] not in ("title", "latin", "label", "logo")
+            ],
+        ),
+        encoding="utf-8",
     )
     print(
         json.dumps(
