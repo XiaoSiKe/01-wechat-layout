@@ -73,6 +73,8 @@ uv run --python 3.12 --no-project --with-requirements requirements.txt python sc
 
 文字用 `text` 或 `runs`；runs 项含 `text`、`highlight`。要让一个短名称或数字与单位同行，可写 `{"text":"地球 Online","keep":true}`，过长则可能溢出。换行写 `\n`。渲染器转义HTML，不能在字符串嵌任意标签。可用 `margin_top` 调整间距；正文可改 `size`，但标题加粗和白色口号等核心规则保持。`intro` 适合事实自然分行，第二段形式可用 `note`。
 
+`@logo` 或 `{"type":"logo"}` 自动在浅底使用透明黑色横标、深底使用透明白色横标，不加底框。林间来信默认在深色林荫上用白标，指定独立封面图后在浅纸色刊头用黑标。自定义 section 背景按标志区域取样。报告中的 `logo_inks` 记录用色。显式指定 logo.src 时沿用原素材。
+
 `signature` 原生输出中文白色口号、原资产英文、两行署名。若使用，放在最后一次，需提供已确认的 credits.content 和 credits.review。仅需品牌收尾用 `signoff`，普通文章可两者都不放。
 
 ## 图像块

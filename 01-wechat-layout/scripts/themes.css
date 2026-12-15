@@ -78,7 +78,6 @@ main:not(:has(.signature)){padding-bottom:90px}
 .beam .heading {margin-left:12%;text-align:right;border-bottom:1px solid var(--hair);padding-bottom:24px}
 .beam .pull {border:0; border-left:2px solid #ddd;padding:0 0 0 36px;width:92%;margin-left:auto}
 :is(.folio,.cobalt,.grove,.arch) {--ink:#161618; --copy:#262629; --sub:#5f5e5a; --hair:#bcbab5; --page:#faf9f5}
-:is(.folio,.cobalt,.grove,.arch) .mast .logo {background:#000; padding:16px 18px}
 .folio .cover {border-bottom:2px solid; padding-top:46px}
 .folio .mast {padding-bottom:22px; border-bottom:1px solid}
 .folio .art {margin:44px 0; height:53cqw; background:url(CLOUDS) 77% 51% / 128% auto;filter:grayscale(1) contrast(1.13); clip-path:polygon(0 0,63% 0,63% 100%,65% 100%,65% 24%,100% 24%,100% 100%,0 100%)}
@@ -100,7 +99,6 @@ main:not(:has(.signature)){padding-bottom:90px}
   padding-bottom:36cqw; min-height:122cqw; color:#fffefa;
   --sub:#f8f5e9;
 }
-.grove .cover:not(:has(.front)) .mast .logo{background:none;padding:0}
 .grove .art {
   position:absolute; inset:0; height:auto; margin:0;
   background:linear-gradient(170deg,#07170ed9,#0b1e137d 40%,transparent 78%),

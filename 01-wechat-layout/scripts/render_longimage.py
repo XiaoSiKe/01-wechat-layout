@@ -18,7 +18,15 @@ from pathlib import Path
 
 from editorial import read_article, review
 from gallery import gallery
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageOps
+from PIL import (
+    Image,
+    ImageChops,
+    ImageColor,
+    ImageDraw,
+    ImageFilter,
+    ImageOps,
+    ImageStat,
+)
 from playwright.sync_api import sync_playwright
 from themes import THEMES, art, choose, stylesheet
 
@@ -159,7 +167,7 @@ def rich(block):
     return "".join(result)
 
 
-def block_html(block, manifest, base, width):
+def block_html(block, manifest, base, width, logo_ink="white"):
     kind = block["type"]
     attrs = []
     if "margin_top" in block:
@@ -168,8 +176,18 @@ def block_html(block, manifest, base, width):
         attrs.append(f"font-size:{float(block['size'])}px")
     style = html.escape(";".join(attrs), quote=True)
     if kind == "logo":
-        source = block.get("src", "@skill/assets/brand/logo-white.png")
-        return f'<div class="block logo" style="{style}"><img src="{image_uri({"src": source}, base)}" alt="零一玩家 01PLAYER"></div>'
+        if "src" in block:
+            spec = {"src": block["src"]}
+            ink = "custom"
+        else:
+            ink = logo_ink
+            spec = {"src": f"@skill/assets/brand/logo-{ink}.png"}
+            # The official black PNG includes a transparent safety margin.
+            # The masthead supplies that margin for both versions.
+            if ink == "black":
+                with Image.open(path_for(spec["src"], base)) as logo:
+                    spec["crop"] = logo.getchannel("A").getbbox()
+        return f'<div class="block logo" data-ink="{ink}" style="{style}"><img src="{image_uri(spec, base)}" alt="零一玩家 01PLAYER"></div>'
     if kind == "signoff":
         english = image_uri({"src": "@skill/assets/brand/signature-english.png"}, base)
         return f'<div class="block signature" style="{style}"><p class="slogan">让一切，从此刻发生！</p><img class="english-signature" src="{english}" alt="LET IT ALL HAPPEN, STARTING NOW!"></div>'
@@ -233,7 +251,7 @@ def block_html(block, manifest, base, width):
     return f'<{tags[kind]} class="block {kind}" style="{style}">{rich(block)}</{tags[kind]}>'
 
 
-def document(manifest, base, accent, theme=None):
+def document(manifest, base, accent, theme=None, ink_overrides=None):
     width = int(manifest.get("width", 750))
     font = (SKILL / "assets/fonts/Orbitron.ttf").read_bytes()
     sections = []
@@ -254,7 +272,19 @@ def document(manifest, base, accent, theme=None):
             height = float(bg.get("height", 800))
             bg_html = f'<div class="background" style="top:{top}px;height:{height}px;opacity:{opacity}"><img src="{image_uri(bg, base)}" alt="" style="transform:{flip}"></div>'
         items = section["blocks"]
-        parts = [block_html(b, manifest, base, width) for b in items]
+        # Grove's built-in photograph runs behind the masthead. A supplied
+        # front image sits below it, leaving the paper visible behind the logo.
+        light = theme in ("folio", "cobalt", "arch") or (
+            theme == "grove"
+            and (
+                index > 0
+                or cover_image
+                or bg_html
+                or not any(b["type"] == "title" for b in items)
+            )
+        )
+        ink = (ink_overrides or {}).get(index, "black" if light else "white")
+        parts = [block_html(b, manifest, base, width, ink) for b in items]
         for i, block in enumerate(items):
             if block["type"] == "heading":
                 chapter += 1
@@ -451,10 +481,41 @@ def render(page, m, base, variant, args, out, work):
     name, accent, theme = variant["name"], variant["accent"], variant.get("theme")
     prefix = args.prefix + "-" + name
     html_path = out / (prefix + ".html")
-    html_path.write_text(document(m, base, accent, theme), encoding="utf-8")
-    page.goto(html_path.as_uri())
-    page.evaluate("document.fonts.ready")
-    page.locator("img").evaluate_all("(els)=>Promise.all(els.map(e=>e.decode()))")
+
+    def load_page(overrides=None):
+        html_path.write_text(
+            document(m, base, accent, theme, overrides), encoding="utf-8"
+        )
+        page.goto(html_path.as_uri())
+        page.evaluate("document.fonts.ready")
+        page.locator("img").evaluate_all("(els)=>Promise.all(els.map(e=>e.decode()))")
+
+    load_page()
+    # A custom section background can reverse the local contrast. Sample only
+    # the ink area before printing, and keep the standalone HTML in sync.
+    changes = {}
+    for index, section in enumerate(m["sections"]):
+        if not section.get("background"):
+            continue
+        logo = (
+            page.locator("main > section")
+            .nth(index)
+            .locator('.logo:not([data-ink="custom"])')
+            .first
+        )
+        if not logo.count():
+            continue
+        sample = logo.locator("img").screenshot(style=".logo img{opacity:0!important}")
+        with Image.open(io.BytesIO(sample)) as patch:
+            ink = (
+                "black"
+                if ImageStat.Stat(patch.convert("L")).median[0] >= 128
+                else "white"
+            )
+        if ink != logo.get_attribute("data-ink"):
+            changes[index] = ink
+    if changes:
+        load_page(changes)
     overflow = page.locator(".block").evaluate_all("""els=>els.filter(e=>{
         let r=e.getBoundingClientRect();
         return e.scrollWidth>e.clientWidth+1 || r.left<-.5 || r.right>innerWidth+.5
@@ -545,6 +606,9 @@ def render(page, m, base, variant, args, out, work):
     blocks = [b for s in m["sections"] for b in s["blocks"]]
     return {
         "variant": name,
+        "logo_inks": page.locator(".logo").evaluate_all(
+            "els=>els.map(e=>e.dataset.ink)"
+        ),
         "accent": accent,
         "image": png.name,
         "html": html_path.name,

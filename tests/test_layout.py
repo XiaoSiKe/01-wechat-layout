@@ -146,6 +146,16 @@ class Browser(unittest.TestCase):
         for row in report["checks"]:
             self.assertTrue((self.out / row["cover"]).exists())
             self.assertFalse(row["overflow"])
+            paper = row["variant"] in {"folio", "cobalt", "arch"}
+            self.assertEqual(row["logo_inks"], ["black" if paper else "white"])
+            if paper:
+                # The letterforms sit on the actual paper, including counters and
+                # spaces. A white-on-black plaque inverts the dominant color.
+                with Image.open(self.out / row["cover"]) as cover:
+                    mark = cover.crop((54, 54, 248, 104)).convert("L")
+                    hist = mark.histogram()
+                    self.assertGreater(sum(hist[:16]), 1000)
+                    self.assertGreater(sum(hist[200:]), mark.width * mark.height * 0.5)
             with Image.open(self.out / row["image"]) as im:
                 y = 0
                 for f in row["slices"]:
@@ -199,17 +209,46 @@ class Browser(unittest.TestCase):
 
     def test_own_cover_and_inline_plate(self):
         m = read_article(
-            "@cover ![门口](@skill/examples/side-door.jpg)\n# 拐个弯\n\n@intro 在院子里。\n\n@plate ![另一张图](@skill/assets/backgrounds/grove.jpg)\n@caption 树影\n\n@coda 门开着。"
+            "@logo\n@cover ![门口](@skill/examples/side-door.jpg)\n# 拐个弯\n\n@intro 在院子里。\n\n@plate ![另一张图](@skill/assets/backgrounds/grove.jpg)\n@caption 树影\n\n@coda 门开着。"
         )
         m["scale"] = 1
         report = self.export(m, "--themes", "grove,beam", "--slice-height", "880")
         self.assertTrue(report["content_identical"])
         for row in report["checks"]:
+            self.assertEqual(
+                row["logo_inks"], ["black" if row["variant"] == "grove" else "white"]
+            )
             self.assertEqual(len(row["image_scales"]), 2)
             self.assertTrue((self.out / row["cover"]).exists())
             src = (self.out / row["html"]).read_text(encoding="utf-8")
             self.assertIn('alt="门口"', src)
             self.assertIn('class="block coda"', src)
+
+    def test_logo_reads_local_background_and_respects_user_image(self):
+        m = read_article("@logo\n# 门口")
+        m["scale"] = 1
+        first = m["sections"][0]
+        first["background"] = {
+            "src": "paper.png",
+            "opacity": 1,
+            "top": -150,
+            "height": 600,
+        }
+        for background, theme, expected in [
+            ("white", "orbit", "black"),
+            ("black", "arch", "white"),
+        ]:
+            Image.new("RGB", (50, 50), background).save(self.out / "paper.png")
+            row = self.export(m, "--themes", theme)["checks"][0]
+            self.assertEqual(row["logo_inks"], [expected])
+            self.assertIn(
+                f'data-ink="{expected}"',
+                (self.out / row["html"]).read_text(encoding="utf-8"),
+            )
+        first["blocks"][0]["src"] = "@skill/assets/brand/logo-white.png"
+        self.assertEqual(
+            self.export(m, "--themes", "folio")["checks"][0]["logo_inks"], ["custom"]
+        )
 
     def test_original_variants_and_tiled_capture(self):
         m = read_article("# 测试\n\n## 留下记录\n" + "\n\n".join(["先试一次。"] * 58))
