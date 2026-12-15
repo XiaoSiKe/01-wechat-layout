@@ -1,5 +1,5 @@
 """Derived from Sparkfengtu/WeChat-Official-Account-Long-Image v1.1.0.
-Modified 2026-12-15 for 01-wechat-layout. See LICENSE (GPL v3).
+Modified 2026-12-16 for 01-wechat-layout. See LICENSE (GPL v3).
 """
 
 import argparse
@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import tempfile
+import unicodedata
 from itertools import pairwise
 from pathlib import Path
 
@@ -248,7 +249,40 @@ def block_html(block, manifest, base, width, logo_ink="white"):
     }
     if kind not in tags:
         raise ValueError("Unknown block type: " + kind)
-    return f'<{tags[kind]} class="block {kind}" style="{style}">{rich(block)}</{tags[kind]}>'
+    keep = " data-keep" if any(run.get("keep") for run in block.get("runs", [])) else ""
+    return f'<{tags[kind]} class="block {kind}" style="{style}"{keep}>{rich(block)}</{tags[kind]}>'
+
+
+def cover_header(items, parts, end, graphic, source, theme):
+    """Move the rubric independently of the mark, never reorder the author's text."""
+    title = items[end]
+    text = "".join(r["text"] for r in title.get("runs", [title]))
+    length = max(
+        sum(1 if unicodedata.east_asian_width(c) in "WFA" else 0.58 for c in line)
+        for line in text.split("\n")
+    )
+    vertical = (
+        theme == "folio"
+        and source == "stock"
+        and "size" not in title
+        and re.fullmatch(r"[\u3400-\u9fff]{2,8}", text)
+    )
+    measure = (
+        "vertical"
+        if vertical
+        else "long"
+        if length > 12
+        else "medium"
+        if length > 7
+        else "short"
+    )
+    split = end - 1 if end and items[end - 1]["type"] == "label" else end
+    mast = "".join(parts[:split])
+    rubric = "".join(parts[split:end])
+    return (
+        f'<header class="cover {source} {measure}"><div class="mast">{mast}</div>'
+        f"{rubric}{graphic}{parts[end]}</header>"
+    )
 
 
 def document(manifest, base, accent, theme=None, ink_overrides=None):
@@ -296,15 +330,17 @@ def document(manifest, base, accent, theme=None, ink_overrides=None):
             if end is not None and all(
                 b["type"] in ("logo", "latin", "label") for b in items[:end]
             ):
-                top = "".join(parts[:end])
                 if cover_image:
                     alt = html.escape(cover_image.get("alt", ""), quote=True)
                     graphic = f'<figure class="front"><img alt="{alt}" src="{image_uri(cover_image, base)}"></figure>'
                     placed = True
                 else:
                     graphic = art(theme) if not bg_html else '<div class="art"></div>'
+                source = (
+                    "supplied" if cover_image else "backdrop" if bg_html else "stock"
+                )
                 parts[: end + 1] = [
-                    f'<header class="cover"><div class="mast">{top}</div>{graphic}{parts[end]}</header>'
+                    cover_header(items, parts, end, graphic, source, theme)
                 ]
         blocks = "".join(parts)
         margin = float(section.get("margin_top", 98 if index else 0))
@@ -516,9 +552,28 @@ def render(page, m, base, variant, args, out, work):
             changes[index] = ink
     if changes:
         load_page(changes)
+    fitted = 0
+    if theme:
+        glossary = [
+            "零一玩家",
+            "零一玩家 Shadow",
+            "地球 Online",
+            "微信公众平台",
+            "公众号",
+            "人工智能",
+            "活动室",
+            "图书馆",
+        ]
+        fitted = page.evaluate(
+            (SKILL / "scripts/typeset.js").read_text(encoding="utf-8"),
+            glossary + m.get("keep_phrases", []),
+        )
+        if fitted:
+            # Bake the balanced lines into the standalone document without active JS.
+            html_path.write_text(page.content(), encoding="utf-8")
     overflow = page.locator(".block").evaluate_all("""els=>els.filter(e=>{
         let r=e.getBoundingClientRect();
-        return e.scrollWidth>e.clientWidth+1 || r.left<-.5 || r.right>innerWidth+.5
+        return e.scrollWidth>e.clientWidth+1 || e.scrollHeight>e.clientHeight+2 || r.left<-.5 || r.right>innerWidth+.5
     }).map(e=>e.className)""")
     weights = page.locator("h1,h2").evaluate_all(
         "(els)=>els.map(e=>({tag:e.tagName,weight:getComputedStyle(e).fontWeight,size:getComputedStyle(e).fontSize}))"
@@ -556,6 +611,7 @@ def render(page, m, base, variant, args, out, work):
     # Find very short last lines in prose without exposing the text in the report.
     short_lines = page.locator(".block").evaluate_all(r"""els=>els.flatMap((el,index)=>{
       if(!el.matches(".body,.intro,.note,.pull,.coda,.title,.heading") || el.querySelector("br"))return [];
+      if(getComputedStyle(el).writingMode.startsWith("vertical"))return [];
       const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
       const range=document.createRange(), rows=[];
       let node;
@@ -615,10 +671,14 @@ def render(page, m, base, variant, args, out, work):
         "image": png.name,
         "html": html_path.name,
         "cover": cover,
+        "cover_composition": page.locator(".cover").get_attribute("class")
+        if cover
+        else None,
         "pixels": pixels,
         "tiles": tiles,
         "overflow": overflow,
         "short_last_line_blocks": short_lines,
+        "typeset_blocks": fitted,
         "headings": weights,
         "signature_color": color,
         "credits": credits,
@@ -683,6 +743,11 @@ def main():
     parser.add_argument("--prefix", default="longimage")
     parser.add_argument("--browser")
     parser.add_argument("--work")
+    parser.add_argument(
+        "--portable",
+        action="store_true",
+        help="Include a standalone gallery with smaller embedded proofs.",
+    )
     parser.add_argument("--slice-height", type=int, default=5500)
     parser.add_argument(
         "--check-text",
@@ -704,6 +769,9 @@ def main():
     if args.genre:
         m["genre"] = args.genre
     names = choose(m, args.themes)
+    phrases = m.get("keep_phrases", [])
+    if not isinstance(phrases, list) or any(not isinstance(t, str) for t in phrases):
+        parser.error("keep_phrases must be a list of strings")
     variants = validate(m, names, args)
     width, scale = int(m.get("width", 750)), float(m.get("scale", 2))
     out = args.out.resolve()
@@ -745,25 +813,26 @@ def main():
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     selector = out / (args.prefix + "-gallery.html")
-    selector.write_text(
-        gallery(
-            reports,
-            m.get("title", "零一公众号排版"),
-            findings,
-            [
-                b
-                for s in m["sections"]
-                for b in s["blocks"]
-                if b["type"] not in ("title", "latin", "label", "logo")
-            ],
-        ),
-        encoding="utf-8",
-    )
+    title = m.get("title", "零一公众号排版")
+    blocks = [
+        b
+        for s in m["sections"]
+        for b in s["blocks"]
+        if b["type"] not in ("title", "latin", "label", "logo")
+    ]
+    selector.write_text(gallery(reports, title, findings, blocks), encoding="utf-8")
+    portable = None
+    if args.portable:
+        portable = out / (args.prefix + "-preview.html")
+        portable.write_text(
+            gallery(reports, title, [], blocks, proof_dir=out), encoding="utf-8"
+        )
     print(
         json.dumps(
             {
                 "passed": True,
                 "gallery": str(selector),
+                "portable": str(portable) if portable else None,
                 "review": len(findings),
                 "variants": [(r["variant"], r["pixels"]) for r in reports],
             },

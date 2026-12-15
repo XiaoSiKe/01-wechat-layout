@@ -163,6 +163,82 @@ class Browser(unittest.TestCase):
                 self.assert_footer(im, row, row["variant"] == "grove")
             self.assertEqual(row["credits"], ["内容：甲", "审核：乙"])
 
+    def test_word_boundaries_and_long_cover(self):
+        title = "我想请你陪我穿过图书馆前的那片树林，再去看看那个没画完的院子"
+        m = read_article(
+            "# "
+            + title
+            + "\n\n@intro 这一次，我想把零一玩家的故事说给第一次来的队友听。\n\n看一看，\n别急着下结论。"
+        )
+        m["keep_phrases"] = ["图书馆前"]
+        m["scale"] = 1
+        report = self.export(m, "--themes", "folio,grove")
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                executable_path=browser_path(p, os.getenv("LONGIMAGE_BROWSER"))
+            )
+            page = browser.new_page(
+                viewport={"width": 750, "height": 1024}, java_script_enabled=False
+            )
+            for row in report["checks"]:
+                self.assertEqual(row["cover_composition"], "cover stock long")
+                page.goto((self.out / row["html"]).as_uri())
+                self.assertEqual(page.locator("h1").text_content(), title)
+                lines = page.locator("h1 .typeset-line").all_text_contents()
+                self.assertTrue(any("图书馆前" in line for line in lines))
+                self.assertEqual(
+                    page.locator(".body").inner_text(), "看一看，\n别急着下结论。"
+                )
+                self.assertFalse(page.locator("script").count())
+            browser.close()
+
+    def test_portable_gallery_works_without_its_folder(self):
+        m = read_article(
+            "# 旧时光\n\n## 试读\n\n"
+            + "\n\n".join(["看一看树下的长椅，留一点空位给第一次来的读者。"] * 7)
+        )
+        m["scale"] = 1
+        report = self.export(m, "--themes", "folio,arch,tide,grove", "--portable")
+        self.assertEqual(
+            report["checks"][0]["cover_composition"], "cover stock vertical"
+        )
+        detached = self.out / "detached"
+        detached.mkdir()
+        single = detached / "proof.html"
+        (self.out / "longimage-preview.html").rename(single)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                executable_path=browser_path(p, os.getenv("LONGIMAGE_BROWSER"))
+            )
+            page = browser.new_page(
+                viewport={"width": 375, "height": 790}, offline=True
+            )
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(single.as_uri())
+            self.assertEqual(page.locator(".poster:visible").count(), 4)
+            self.assertTrue(
+                page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            )
+            self.assertTrue(
+                page.locator("article img").evaluate_all(
+                    "els=>els.every(e=>e.src.startsWith('data:image/jpeg;'))"
+                )
+            )
+            page.locator(".poster").first.click()
+            page.locator("#enlarged").evaluate("e=>e.decode()")
+            self.assertIn("银盐画册", page.locator("#readerTitle").inner_text())
+            page.locator("#paper").evaluate("el=>el.scrollTop=600")
+            page.keyboard.press("ArrowRight")
+            page.locator("#enlarged").evaluate("e=>e.decode()")
+            self.assertIn("建筑档案", page.locator("#readerTitle").inner_text())
+            self.assertGreater(page.locator("#paper").evaluate("e=>e.scrollTop"), 300)
+            page.keyboard.press("Escape")
+            page.locator("#mode").click()
+            self.assertEqual(page.locator(".preview:visible").count(), 4)
+            self.assertFalse(errors)
+            browser.close()
+
     def test_themes_gallery_slices(self):
         m = read_article((SKILL / "examples/player.md").read_text(encoding="utf-8"))
         m["scale"] = 1

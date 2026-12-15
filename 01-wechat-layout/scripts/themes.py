@@ -5,16 +5,16 @@ from pathlib import Path
 
 # Name, best use, default accent on the reading surface
 THEMES = {
-    "orbit": ("星际原刊", "活动复盘 · 星空横幅与左对齐长文", "#b6d5ff"),
-    "flare": ("赤焰开场", "发布与开幕 · 红黑流线与斜切标题", "#ff6247"),
-    "tide": ("极光招募", "找队友 · 青蓝光场与右对齐题头", "#77f4e2"),
-    "violet": ("紫夜清单", "岗位与议程 · 紫色光环与分项索引", "#edbaff"),
+    "orbit": ("星际原刊", "活动复盘 · 星体弧线与左排大字", "#b6d5ff"),
+    "flare": ("赤焰开场", "发布与开幕 · 红绸剪影与斜体大字", "#ff6247"),
+    "tide": ("极光招募", "找队友 · 逆光海浪与右排标题", "#77f4e2"),
+    "violet": ("紫夜清单", "岗位与议程 · 紫晶扇面与分项索引", "#edbaff"),
     "terrain": ("山脊线稿", "工程与作品 · 等高网面与中轴构图", "#eeeeee"),
     "beam": ("光隙邀请", "展览与短邀请 · 折光与对角留白", "#ffffff"),
-    "folio": ("银盐画册", "人物与摄影 · 宋体刊头与黑白拼片", "#242424"),
+    "folio": ("银盐画册", "人物与摄影 · 黑白照片与宋体竖题", "#242424"),
     "cobalt": ("钴蓝图解", "产品与方法 · 轴测图与蓝色章节号", "#102fad"),
     "grove": ("林间来信", "随笔与书信 · 林荫与纸色正文", "#355531"),
-    "arch": ("建筑档案", "项目与空间 · 透视柱廊与边栏索引", "#764226"),
+    "arch": ("建筑档案", "项目与空间 · 柱廊摄影与边栏索引", "#764226"),
 }
 
 PICKS = {
@@ -51,108 +51,119 @@ def choose(manifest, override=None):
 
 
 def terrain():
-    def xyz(x, z):
-        def mountain(mx, mz, sx, sz, height):
-            return height * math.exp(-(((x - mx) / sx) ** 2) - ((z - mz) / sz) ** 2)
+    """A succession of opaque relief profiles. Hidden lines stay below the horizon."""
 
-        y = (
-            mountain(0.12, 0.39, 0.25, 0.36, 178)
-            + mountain(0.7, 0.54, 0.24, 0.30, 244)
-            + mountain(1, 0.2, 0.18, 0.4, 100)
-            + 14 * math.sin(14 * x + 7 * z) * math.cos(z * 9)
+    def y(x, depth):
+        ridge = sum(
+            h * math.exp(-(((x - mid) / spread) ** 2) - (((depth - z) / extent) ** 2))
+            for mid, z, h, spread, extent in [
+                (147, 0.26, 178, 156, 0.25),
+                (534, 0.41, 302, 182, 0.26),
+                (624, 0.69, 156, 219, 0.28),
+                (11, 0.76, 137, 240, 0.31),
+            ]
         )
-        return f"{375 + (x - 0.5) * (750 + 500 * z):.1f},{336 + 205 * z + 170 * z * z - y:.1f}"
+        ripples = sum(
+            11
+            * math.sin(x / period + depth * speed + math.sin(x / 66 + 9 * depth))
+            / (i + 1)
+            for i, (period, speed) in enumerate(
+                [(26, 7), (17, 11), (8, 24), (4, 14), (2, 43)]
+            )
+        )
+        return 317 + depth * 400 - ridge + ripples * (1.25 - depth)
 
-    paths = []
-    for j in range(50):
-        line = " ".join(xyz(i / 100, j / 49) for i in range(101))
-        paths.append(
-            f'<polyline stroke-opacity="{0.20 + 0.013 * j:.2f}" points="{line}"/>'
+    layers = [
+        """<defs>
+      <radialGradient id="haze"><stop stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="lunar" x2="0.18" y2="1"><stop stop-color="#fffbec"/><stop offset="1" stop-color="#86888b"/></linearGradient>
+      </defs><circle cx="465" cy="185" r="183" fill="url(#haze)"/>
+      <circle cx="465" cy="185" r="84" fill="url(#lunar)"/>"""
+    ]
+    for index in range(80):
+        z = index / 79
+        curve = " ".join(f"{x},{y(x, z):.1f}" for x in range(-4, 759, 4))
+        layers.append(
+            f'<polygon points="-5,725 {curve} 759,725" stroke="#f4f3ef" stroke-width="1.13" stroke-opacity="{0.35 + 0.53 * math.sin(math.pi * z):.2f}" fill="#101215"/>'
         )
-    for i in range(81):
-        line = " ".join(xyz(i / 80, j / 60) for j in range(61))
-        paths.append(f'<polyline stroke-opacity=".34" points="{line}"/>')
-    return '<g fill="none" stroke="#eee" stroke-width=".94">' + "".join(paths) + "</g>"
+    return "".join(layers)
 
 
 def cobalt():
-    parts = ['<g stroke="#243ac7" stroke-width=".8" opacity=".19">']
-    for x in range(-900, 1200, 40):
-        parts.append(f'<path d="M{x} 0l1080 540M{x} 0l-1080 540"/>')
-    parts.append('</g><g transform="translate(378 170)">')
-    for i in range(5):
-        y = 265 - i * 66
-        parts.append(
-            f'<g transform="translate(0 {y})"><path fill="#0a1a78" d="M-220 0L0 110V126L-220 16Z"/>'
-            '<path fill="#233ee4" d="M0 110L220 0V16L0 126Z"/>'
-            f'<path stroke="#1631c7" fill="{["#1c33dc", "#617dff", "#bdcaff", "#f5f9ff", "#092cd4"][i]}" d="M0 -110L220 0L0 110L-220 0Z"/>'
-        )
-        if i == 4:
-            for k in range(10, 169, 10):
-                parts.append(
-                    f'<ellipse rx="{k}" ry="{k / 2}" fill="none" stroke="white" stroke-width="1.4"/>'
-                )
-        parts.append("</g>")
-    parts.append("</g>")
-    for x, y in [(57, 140), (693, 140), (57, 445), (693, 445)]:
-        parts.append(
-            f'<path d="M{x - 11} {y}h22m-11 -11v22" stroke="#0e30c2" stroke-width="2"/>'
-        )
-    return "".join(parts)
-
-
-def arch():
+    """An axonometric helix rendered as a precision pen plot."""
     parts = [
-        '<rect width="750" height="660" fill="#e6ded3"/>',
-        '<path d="M0 550L750 270V660H0Z" fill="#bda38d"/>',
-        '<circle cx="551" cy="161" r="87" fill="#aa5e36"/>',
+        """<defs>
+       <pattern id="draft" width="40" height="40" patternUnits="userSpaceOnUse">
+         <path d="M0 40V0H40" fill="none" stroke="#3159b6" stroke-opacity=".22"/>
+       </pattern>
+       <linearGradient id="edge"><stop stop-color="#092783"/><stop offset=".42" stop-color="#1652f2"/>
+       <stop offset=".7" stop-color="#6c9bff"/><stop offset="1" stop-color="#1136bb"/></linearGradient>
+       </defs><rect width="750" height="660" fill="url(#draft)"/>
+       <g fill="none" stroke="#2544a3" stroke-dasharray="3 6" opacity=".68">
+       <path d="M375 0V660M0 330H750"/><circle cx="375" cy="330" r="300"/></g>"""
     ]
-    for i in range(14, -1, -1):
-        u = 0.81**i
-        x, y = 655 - 704 * u, 351 * (1 - u)
+    # A circular sheet twisted through a quarter turn.
+    for i in range(92):
+        t = i / 91
+        x = 375 + 58 * math.sin(math.tau * t)
+        y = 162 + 336 * t
+        angle = 32 * math.sin(math.pi * (t - 0.5))
         parts.append(
-            f'<g transform="translate({x:.2f} {y:.2f}) scale({u:.4f})">'
-            '<path d="M99 622V-5L155 24V602Z" fill="#503426"/>'
-            '<path d="M0 -5H99V622L0 652Z" fill="#f7f3e9"/>'
-            '<path d="M99 622L532 590L503 601L0 652Z" fill="#634430"/></g>'
+            f'<ellipse cx="{x:.2f}" cy="{y:.2f}" rx="222" ry="77" transform="rotate({angle:.2f} {x:.2f} {y:.2f})" stroke="url(#edge)" fill="#f4f8ff" fill-opacity=".085" stroke-width="1.85"/>'
         )
+    for x in (54, 696):
+        for y in (54, 606):
+            parts.append(
+                f'<path d="M{x - 10} {y}h20m-10 -10v20" stroke="#1636a1" stroke-width="1.5"/>'
+            )
     return "".join(parts)
-
-
-def flare():
-    return """<defs>
-    <linearGradient id="fire" x1="0" y1="1" x2="0.65" y2="0">
-    <stop stop-color="#210002"/><stop offset=".38" stop-color="#fa2300"/>
-    <stop offset=".46" stop-color="#ff9771"/><stop offset=".49" stop-color="#ff1d00"/>
-    <stop offset=".56" stop-color="#4e0000"/><stop offset=".78" stop-color="#ef1700"/>
-    <stop offset="1" stop-color="#130000"/></linearGradient>
-    <filter id="f"><feGaussianBlur stdDeviation="22"/></filter></defs>
-    <path filter="url(#f)" stroke="#e20c00" stroke-width="72" fill="none"
-    d="M-130 140Q458 -104 326 225T661 259T860 611"/>
-    <path fill="url(#fire)" fill-rule="evenodd" d="M-40 161C425 -210 238 471 478 154S859 -9 784 290S89 419 212 674C-153 591 551 391 190 291Q-170 235 -40 161ZM526 202Q438 431 628 255T526 202Z"/>""" + "".join(
-        f'<path d="M-40 {228 + i * 6}C230 {42 - i * 21} {403 - i * 12} 547 830 {225 - i * 8}" stroke="#ffb08e" opacity=".5" stroke-width=".9" fill="none"/>'
-        for i in range(13)
-    )
 
 
 def violet():
-    return """<defs><linearGradient id="metal" x1="0" y1=".2" x2=".45" y2="1">
-    <stop stop-color="#291452"/><stop offset=".29" stop-color="#9853ed"/>
-    <stop offset=".47" stop-color="#edb4ff"/><stop offset=".51" stop-color="#ffddfe"/>
-    <stop offset=".64" stop-color="#5822af"/><stop offset=".94" stop-color="#0e041b"/>
-    </linearGradient></defs>""" + "".join(
-        f'<ellipse transform="rotate({-42 + i * 5} 381 311)" cx="381" cy="311" rx="323" ry="123" stroke="url(#metal)" stroke-width="16" fill="none"/>'
-        for i in range(17)
-    )
+    """Folded translucent glass with an eccentric axis."""
+    plates = [
+        """<defs>
+    <linearGradient id="prism" x1="0" y1="0" x2="1" y2=".4">
+    <stop stop-color="#fae2ff"/><stop offset=".03" stop-color="#9a6eff"/><stop offset=".29" stop-color="#2e105a"/>
+    <stop offset=".72" stop-color="#10051f"/><stop offset=".96" stop-color="#cc75ff"/><stop offset="1" stop-color="#fff6ff"/>
+    </linearGradient>
+    <linearGradient id="lip" x2=".25" y2="1"><stop stop-color="#e8ceff"/><stop offset=".42" stop-color="#35185c"/>
+    <stop offset=".76" stop-color="#bb6aff"/><stop offset="1" stop-color="#fae2ff"/></linearGradient>
+    </defs>"""
+    ]
+    for i in range(47):
+        angle = -48 + 3.3 * i
+        plates.append(
+            f'<g transform="translate({235 + 5.6 * i:.1f} {401 - 3.1 * i:.1f}) rotate({angle:.1f})"><rect x="-144" y="-225" width="288" height="450" rx="13" fill="url(#prism)" fill-opacity=".57" stroke="url(#lip)" stroke-width="2.15"/></g>'
+        )
+    return "".join(plates)
+
+
+def beam():
+    return """<defs>
+      <linearGradient id="wall" x1="0" x2="1" y1="0" y2=".35"><stop stop-color="#080808"/><stop offset=".48" stop-color="#242424"/><stop offset="1" stop-color="#070707"/></linearGradient>
+      <linearGradient id="floor" x1=".23" x2=".8" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#9a9998"/><stop offset="1" stop-color="#151515"/></linearGradient>
+      <linearGradient id="slit" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#444"/><stop offset=".82" stop-color="#fff"/><stop offset="1" stop-color="#ddd"/></linearGradient>
+      <filter id="bl"><feGaussianBlur stdDeviation="24"/></filter>
+      <filter id="tooth"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+    </defs>
+    <path d="M0 0H750V660H0Z" fill="url(#wall)"/>
+    <path d="M246 61V456L750 660H401L229 458Z" fill="#eee" opacity=".42" filter="url(#bl)"/>
+    <path d="M0 534L245 441L750 477V660H0Z" fill="#121212"/>
+    <path d="M176 104L269 43V442L176 467Z" fill="url(#slit)"/>
+    <path d="M176 467L269 442L762 620V660H504Z" fill="url(#floor)"/>
+    <path d="M0 0H176V467L0 534Z" fill="#0a0a0a"/>
+    <path d="M269 43V442L750 477V0H340Z" fill="#141414"/>
+    <path d="M176 104L269 43" stroke="#eee"/>
+    <rect width="750" height="660" filter="url(#tooth)" opacity=".1"/>"""
 
 
 def art(theme):
     drawing = {
         "terrain": terrain,
         "cobalt": cobalt,
-        "arch": arch,
-        "flare": flare,
         "violet": violet,
+        "beam": beam,
     }.get(theme)
     if not drawing:
         return '<div class="art" aria-hidden="true"></div>'
@@ -164,16 +175,15 @@ def art(theme):
 
 def stylesheet(theme, image, default_art=True):
     css = (Path(__file__).parent / "themes.css").read_text(encoding="utf-8")
-    paths = {
-        "orbit": ("PLANET", "planet-clouds.png"),
-        "folio": ("CLOUDS", "grove.jpg"),
-        "grove": ("WOODS", "grove.jpg"),
+    photos = {
+        "orbit": "planet-clouds.png",
+        "folio": "silver.jpg",
+        "grove": "grove.jpg",
+        "arch": "atrium.jpg",
+        "flare": "silk.jpg",
+        "tide": "wave.jpg",
     }
-    for key, (token, name) in paths.items():
-        data = (
-            image("@skill/assets/backgrounds/" + name)
-            if default_art and theme == key
-            else ""
-        )
-        css = css.replace(token, data)
+    if default_art and theme in photos:
+        url = image("@skill/assets/backgrounds/" + photos[theme])
+        css += f"main{{--art:url({url})}}"
     return css

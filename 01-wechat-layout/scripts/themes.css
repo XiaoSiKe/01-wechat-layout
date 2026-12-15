@@ -1,129 +1,142 @@
-/* Geometry is in 750px editorial units. Art always has its own space. */
+/* Cover, palette and brand. All article dimensions refer to the 750px master. */
 main {
-  --page:#050506; --ink:#fafafa; --copy:#dedee0; --sub:#b3b3b8;
-  --hair:#49494e; --serif:"Songti SC","Noto Serif CJK SC","SimSun",serif;
+  --page:#060708; --ink:#fafaf8; --copy:#e1e1df; --sub:#bcbdbf; --hair:#48494b;
+  --serif:"Songti SC","Noto Serif CJK SC","STSong","SimSun",serif;
   --sans:"Helvetica Neue","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
-  font-family:var(--sans); background:var(--page); color:var(--ink); padding:0;
-  overflow-wrap:anywhere; container-type:inline-size;
+  --index:Georgia,"Times New Roman",var(--serif);
+  --display:88px; --tracking:-.028em;
+  font-family:var(--sans); background:var(--page); color:var(--ink);
+  overflow-wrap:anywhere; padding:0; container-type:inline-size;
 }
-.block {text-wrap:pretty}
-.title,.heading {font-family:var(--sans); line-height:1.32; text-wrap:balance}
-.title {font-size:76px; letter-spacing:-.035em}
-.heading {font-size:43px; margin-bottom:34px}
-.body,.intro {color:var(--copy); font-size:30px; line-height:1.88}
-.intro {color:var(--ink); font-size:34px; line-height:1.67}
-.caption,.note,.latin,.label {color:var(--sub)}
-.latin {font-size:17px; letter-spacing:2px}
-.label {font-size:25px}
-.cover {display:flex; flex-direction:column; position:relative; margin:0 -54px 66px; padding:54px 54px 64px; isolation:isolate}
-.mast {position:relative;display:flex; flex-wrap:wrap; gap:26px 18px; justify-content:space-between; align-items:center}
-.mast .block {margin:0}
+.orbit {--page:#000;--display:94px}
+.flare {--page:#070303;--hair:#7d3427;--display:102px;--tracking:-.06em}
+.tide {--page:#020c0e;--hair:#28665d;--display:92px}
+.violet {--page:#0d0916;--hair:#554168;--display:87px}
+.terrain {--page:#101215;--display:80px;--tracking:.065em}
+.beam {--page:#0f0f0f;--display:82px}
+:is(.folio,.cobalt,.grove,.arch) {--ink:#171717;--copy:#272727;--sub:#605f5c;--hair:#b9b8b3;--page:#faf9f5}
+.folio {--page:#f9f8f4;--ink:#10100f;--display:92px;--tracking:.018em}
+.cobalt {--page:#f4f7fa;--ink:#092693;--copy:#161e34;--hair:#acb8dc;--sub:#344a7f;--display:89px}
+.grove {--page:#f1eee1;--ink:#233821;--copy:#273227;--hair:#abad98;--display:78px;--tracking:.075em}
+.arch {--page:#efeae3;--ink:#2c1d15;--copy:#382e26;--hair:#ada192;--display:89px;--tracking:-.036em}
+
+.cover {position:relative;isolation:isolate;margin:0 -54px 72px;padding:54px;display:flex;flex-direction:column}
+.cover.stock {min-height:132cqw}
+.cover .block{margin:0}
+.mast {display:flex;align-items:center;gap:23px 16px;justify-content:space-between;flex-wrap:wrap}
+.mast:empty {display:none}
 .mast .logo img {width:194px}
+.latin,.label,.caption,.note {color:var(--sub)}
+.latin {font:500 17px/1.65 Orbitron,var(--sans);letter-spacing:1.7px}
+.mast .latin {margin-left:auto;text-align:right}
+.label {font-size:24px;line-height:1.65;letter-spacing:.07em}
 .mast .label {width:100%}
-.mast .latin {margin-left:auto; text-align:right}
-.art {position:relative; margin:0 -54px; height:78cqw; overflow:hidden; z-index:-1}
-.art svg {display:block}
-.cover .title {margin-top:0}
-.pull {font:700 39px/1.64 var(--serif); color:var(--ink); padding:28px 0; margin:48px 0; border-block:1px solid var(--hair)}
-.signature {background:#000; padding:74px 54px 94px; margin:112px -54px 0}
-.credits{color:#bababa}
-main:not(:has(.signature)){padding-bottom:90px}
-.content>.heading:first-child{margin-top:0}
+.cover>.label{margin-top:52px}
+.title {font:700 var(--display)/1.26 var(--sans);letter-spacing:var(--tracking);text-wrap:balance}
+.cover.medium .title{font-size:74px;letter-spacing:-.016em;line-height:1.33}
+.cover.long .title{font-size:61px;letter-spacing:-.014em;line-height:1.42}
+.art {position:relative;isolation:isolate;z-index:-1;overflow:hidden;margin-inline:-54px}
+.art svg{display:block}
+.cover.supplied .front{margin:48px 0}
+.front img{display:block;width:100%;height:auto}
+:is(.grove,.terrain,.arch,.cobalt) .cover.supplied .front {order:2;margin-bottom:0}
+:is(.grove,.terrain,.arch,.cobalt) .cover.supplied .title {margin-top:38px}
+.cover.backdrop .art{height:64cqw}
+.cover.backdrop {padding-bottom:72px}
+.cover.supplied {border-bottom:1px solid var(--hair)}
 
-.orbit {--page:#000}
-.orbit .art {background:url(PLANET) 50% 15% / 100% auto no-repeat}
-.orbit .art {height:71cqw; margin-top:-6cqw; mask-image:linear-gradient(#000 70%,transparent)}
-.orbit .title {font-size:80px}
-.orbit .cover {border-bottom:1px solid var(--hair)}
-.orbit .heading {border-left:7px solid var(--ink); padding-left:22px}
-.flare {--page:#070302; --hair:#923824}
-.flare .art {height:81cqw; margin-top:-5cqw; mask-image:linear-gradient(transparent,#000 19%,#000 92%,transparent)}
-.flare .title {font-size:88px; font-style:italic; letter-spacing:-.055em}
-.flare .cover {border-bottom:10px solid #ff391d}
-.flare .heading:before {content:attr(data-number) "   ↘";font:italic 700 30px/1.3 Arial; color:#ff6247; display:block; margin:0 0 18px}
-.flare .pull {color:#ff876b; border:0; font:italic 700 46px/1.5 var(--sans); text-align:right}
-.tide {--page:#03070a; --hair:#337a77}
-.tide .cover {background:radial-gradient(ellipse 78% 44% at -6% 47%,#42fcd9 0%,#079fae 27%,#113a5a 64%,transparent 90%),radial-gradient(ellipse 38% 74% at 103% 97%,#006678,transparent),#020308; padding-bottom:90px}
-.tide .art {height:60cqw;background:radial-gradient(ellipse at 98% 60%,#2d77de,transparent 52%);mask-image:linear-gradient(transparent,#000 45%,transparent)}
-.tide .title{text-align:right; font-size:83px;letter-spacing:-.05em}
-.tide .mast .label{text-align:right}
-.tide .heading {display:table; max-width:100%; padding:0 0 14px; border-bottom:3px solid #75f7da}
-.tide .pull {border:0; background:linear-gradient(102deg,#0d403e,transparent); padding:42px 36px; font-family:var(--sans)}
-.tide section+section {background:radial-gradient(ellipse 35% 410px at 100% 30%,#093337,transparent)}
-.violet {--page:#0d0714; --hair:#806599}
-.violet .cover {background:radial-gradient(ellipse 60% 36% at 45% 50%,#48178f,transparent)}
-.violet .title,.violet .label{text-align:center}
-.violet .art{height:86cqw}
-.violet .heading {text-align:center; border-top:1px solid var(--hair);padding-top:36px}
-.violet .heading:before {content:"/ " attr(data-number) " /";display:block;color:#e0acf8;font:400 24px/2 Orbitron}
-.violet .pull {font-family:var(--sans);border:0; text-align:center;color:#e5baff}
-.violet section+section {background:radial-gradient(ellipse 32% 380px at 0 36%,#371d53,transparent)}
-.terrain {--page:#101112}
-.terrain .cover {text-align:center;padding-bottom:0}
-.terrain .title,.grove .title {order:1; margin-top:74px}
-.terrain .art,.grove .art {order:2}
-.terrain .art {height:74cqw; mask-image:linear-gradient(#000 60%,transparent)}
-.terrain .title {font-size:66px; letter-spacing:.08em; line-height:1.55}
-.terrain .heading {text-align:center;letter-spacing:.05em}
-.terrain .heading:before {content:"";display:block;width:78px;height:2px;background:#ddd;margin:0 auto 36px}
-.terrain .pull {text-align:center;border:0; font-family:var(--sans);font-weight:400}
-.beam {--page:#101010}
-.beam .cover {background:linear-gradient(154deg,#020202 30%,#252527 80%,#101010)}
-.beam .art {height:73cqw; background:conic-gradient(from 106deg at 35% 38%,transparent 0deg,#545457 9deg,#a9a9ac 86deg,#fff 93deg,#333338 108deg,transparent 190deg); filter:blur(9px); mask-image:radial-gradient(ellipse 68% 53% at 44% 45%,#000 4%,transparent)}
-.beam .title {font-size:64px; text-align:right; margin-top:0;position:relative}
-.beam .cover {padding-bottom:70px}
-.beam .title:before {content:"↘";display:block;text-align:left;font:400 88px/1 Arial}
+/* 01 — the type clears the planet, the orbital line passes behind the limb. */
+.orbit .stock {border-bottom:1px solid var(--hair);padding-bottom:0}
+.orbit .stock>.label {margin-top:86px;display:flex;align-items:center;gap:20px}
+.orbit .stock>.label:before {content:"";width:45px;height:1px;background:currentColor}
+.orbit .stock .title {margin:22px 0 0}
+.orbit .art {order:2;height:78cqw;margin-top:auto;background:var(--art) 50% 17.5%/100% auto no-repeat;mask-image:linear-gradient(transparent,#000 10% 83%,transparent)}
+.orbit .art:before {content:"";position:absolute;top:26%;left:-25%;width:155%;height:37%;border:1px solid #e8f1ff7d;transform:rotate(-22deg);border-radius:50%}
+.orbit .art:after {content:"";position:absolute;top:27%;left:69%;width:10px;height:10px;border-radius:50%;background:white;box-shadow:0 0 18px 4px #fff8}
 
-.beam .title:before {position:absolute;left:0;bottom:100%}
-.beam .heading {margin-left:12%;text-align:right;border-bottom:1px solid var(--hair);padding-bottom:24px}
-.beam .pull {border:0; border-left:2px solid #ddd;padding:0 0 0 36px;width:92%;margin-left:auto}
-:is(.folio,.cobalt,.grove,.arch) {--ink:#161618; --copy:#262629; --sub:#5f5e5a; --hair:#bcbab5; --page:#faf9f5}
-/* The sign-off follows the reading surface, not the cover photograph.
-   Multiply the inverted wordmark against the exact paper color so that
-   only the original letterforms are visible, including their soft edges. */
+/* 02 — a stage curtain. The red mark and the headline share a baseline. */
+.flare .stock {background:#000;border-bottom:5px solid #ff4422;padding-bottom:65px}
+.flare .stock .mast {padding-bottom:33px;border-bottom:1px solid #953927}
+.flare .stock>.label {margin-top:25px;color:#ff6542}
+.flare .art {flex:1;min-height:69cqw;margin-block:-40px -16px;background:var(--art) 54% 52%/cover;mask-image:linear-gradient(transparent 0%,#000 20% 83%,transparent)}
+.flare .title {font-style:italic;line-height:1.16}
+.flare .stock .title:before {content:"";width:45px;height:12px;display:block;background:#ff3c13;transform:skewX(-23deg);margin:0 0 27px 6px}
+
+/* 03 — the title sits in the trough, clear of the wave crest. */
+.tide .stock {padding-bottom:87px}
+.tide .art {position:absolute;inset:0;margin:0;background:linear-gradient(#010a0ed9,transparent 23%,transparent 53%,#011013af 72%,var(--page)),var(--art) 40% 42%/cover}
+.tide .stock .mast {margin-bottom:62cqw}
+.tide .stock>.label {text-align:right;color:#aefbee;margin-top:auto;letter-spacing:.13em}
+.tide .title {text-align:right;margin-top:23px;letter-spacing:-.043em}
+.tide .stock:after {content:"";display:block;width:80px;height:2px;margin:46px 0 0 auto;background:#aefbee}
+
+/* 04 — a stack of translucent plates. */
+.violet .stock {background:radial-gradient(ellipse 64% 46% at 52% 50%,#442572,transparent)}
+.violet .stock>.label {order:3;margin-top:20px;text-align:center;letter-spacing:.14em;color:#d6bce9}
+.violet .title {font-family:var(--serif);text-align:center;letter-spacing:.045em}
+.violet .art {margin-block:auto;display:flex;align-items:center;justify-content:center}
+.violet .art svg {width:93%}
+
+/* 05 — topographic print. */
+.terrain .stock {text-align:center;padding-bottom:0}
+.terrain .stock>.label{margin-top:72px;letter-spacing:.23em}
+.terrain .stock .title {margin-top:32px}
+.terrain .art {order:2;margin-top:auto;mask-image:linear-gradient(#000 70%,transparent 98%)}
+.terrain .art svg {margin-top:-25px}
+
+/* 06 — black and white light study. */
+.beam .stock {padding-bottom:65px}
+.beam .stock>.label {text-align:right;margin-top:42px;letter-spacing:.11em}
+.beam .art {margin-block:auto;mask-image:linear-gradient(transparent,#000 14% 84%,transparent)}
+.beam .title {text-align:right;font-family:var(--serif)}
+.beam .stock .title {margin-top:-44px}
+
+/* 07 — photographic monograph. Short CJK titles have their own spine. */
+.folio .mast {border-bottom:1.5px solid;padding-bottom:32px}
+.folio .title {font-family:var(--serif)}
+.folio .stock {border-bottom:1.5px solid var(--ink)}
+.folio .stock>.label {font:500 25px/1.65 var(--serif);margin-top:20px;color:var(--ink)}
+.folio .art {background:var(--art) 50% 65%/cover;margin:45px 0;min-height:68cqw;flex:1}
+.folio .vertical .art {margin:49px 143px 0 -54px;min-height:89cqw}
+.folio .vertical .title {position:absolute;right:43px;bottom:62px;height:87cqw;writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;letter-spacing:.08em;line-height:1.45;font-size:9.45cqw}
+.folio .vertical .title:after {content:"";height:26px;width:1px;margin-top:auto;background:currentColor;position:absolute;bottom:0;right:50%}
+
+/* 08 — a plot study on engineering paper. */
+.cobalt .stock {border-bottom:4px solid var(--ink)}
+.cobalt .stock>.label {margin-top:63px;display:flex;align-items:center;gap:19px}
+.cobalt .stock>.label:before {content:"";display:inline-block;width:13px;height:13px;background:#1d43cb}
+.cobalt .stock .title {margin:14px 0 42px}
+.cobalt .art {order:2;margin-top:auto;margin-inline:10px;overflow:visible}
+.cobalt .art svg {width:100%}
+
+/* 09 — light through trees. */
+.grove .title,.grove .heading {font-family:var(--serif)}
+.grove .stock {color:#fffefa;--sub:#f8f5e9;text-align:center;padding-bottom:38cqw;margin-bottom:20px}
+.grove .art {position:absolute;inset:0;margin:0;background:linear-gradient(170deg,#07170ed9,#0b1e137d 40%,transparent 78%),var(--art) 55% center/cover;mask-image:linear-gradient(#000 68%,transparent)}
+.grove .stock>.label {margin-top:auto;font:400 26px/1.6 var(--serif);letter-spacing:.145em}
+.grove .stock>.label:after {content:"";width:1px;height:68px;display:block;margin:34px auto;background:#ffffffe0}
+.grove .stock .title {margin-bottom:auto}
+.grove .stock .title .accent{color:#fff4b3}
+
+/* 10 — architectural cropping with a shifted left edge. */
+.arch .stock {border-bottom:1px solid}
+.arch .stock>.label {margin-top:66px;color:var(--ink)}
+.arch .stock .title {margin-top:16px}
+.arch .art {order:2;margin:54px -54px 0 0;min-height:70cqw;flex:1;background:var(--art) 50% 59%/cover}
+.arch .art:before {content:"";position:absolute;width:16px;height:100%;background:var(--page);left:72%}
+
+main:not(:has(.signature)) {padding-bottom:90px}
+.signature {background:#000;padding:74px 54px 94px;margin:112px -54px 0}
+.credits {color:#bababa}
 :is(.folio,.cobalt,.grove,.arch) .signature {background:var(--page)}
 :is(.folio,.cobalt,.grove,.arch) .slogan {color:#000}
 :is(.folio,.cobalt,.grove,.arch) .english-signature {filter:invert(1);mix-blend-mode:multiply}
 :is(.folio,.cobalt,.grove,.arch) .credits {color:var(--sub)}
-.folio .cover {border-bottom:2px solid; padding-top:46px}
-.folio .mast {padding-bottom:22px; border-bottom:1px solid}
-.folio .art {margin:44px 0; height:53cqw; background:url(CLOUDS) 77% 51% / 128% auto;filter:grayscale(1) contrast(1.13); clip-path:polygon(0 0,63% 0,63% 100%,65% 100%,65% 24%,100% 24%,100% 100%,0 100%)}
-.folio .title,.folio .heading,.grove .title,.grove .heading {font-family:var(--serif)}
-.folio .title {font-size:85px; line-height:1.22}
-.folio .intro {font-family:var(--serif);font-size:37px}
-.folio .heading {border-top:2px solid;padding-top:32px}
-.folio .heading:before {content:attr(data-number); float:right;font:italic 56px/1 Georgia}
-.folio .pull {width:82%; margin-left:auto; border:0; font-weight:400}
-.cobalt {--page:#f4f7fa; --ink:#0b2382; --copy:#191f33; --hair:#9eade4; --sub:#334578}
-.cobalt .art {height:78cqw; margin-block:40px}
-.cobalt .title {font-size:80px}
-.cobalt .cover {border-bottom:10px solid #132fc0}
-.cobalt .heading:before {content:attr(data-number); background:#102fad;color:white;font:500 25px/1 Orbitron;padding:10px;margin-right:20px;display:inline-block;vertical-align:middle}
-.cobalt .pull {background:#e2e9fc;font-family:var(--sans);padding:38px; border:0}
-.grove {--page:#f1eee1; --ink:#253c26; --copy:#2a342a; --hair:#aaaf92}
-.grove .cover {text-align:center; padding-bottom:0}
-.grove .cover:not(:has(.front)){
-  padding-bottom:36cqw; min-height:122cqw; color:#fffefa;
-  --sub:#f8f5e9;
-}
-.grove .art {
-  position:absolute; inset:0; height:auto; margin:0;
-  background:linear-gradient(170deg,#07170ed9,#0b1e137d 40%,transparent 78%),
-    url(WOODS) 55% 50% / cover no-repeat;
-  mask-image:linear-gradient(#000 67%,transparent 100%);
-}
-.grove .art+.title {margin-block:auto; padding:65px 0 0; font-size:79px}
-.grove .art+.title .accent{color:#fff5bb}
-.grove .cover:not(:has(.front)) .label{letter-spacing:.12em;margin-top:50px}
-.grove .cover:not(:has(.front)){margin-bottom:18px}
-.grove .title {font-size:72px; line-height:1.46; letter-spacing:.05em}
-.grove .intro,.grove .heading,.grove .pull {text-align:center; font-family:var(--serif)}
-.grove .body {line-height:2.03;text-indent:2em}
-.grove .heading:before {content:"";display:block;width:44px;height:19px;transform:rotate(-26deg);border-radius:96% 0 96% 0;background:linear-gradient(156deg,#728255 47%,transparent 48% 53%,#4a663c 54%);margin:0 auto 30px}
-.arch {--page:#eeeae4; --ink:#39271c; --copy:#382e26; --hair:#a18a79}
-.arch .art {margin:48px 0; height:65cqw}
-.arch .cover {border-bottom:1px solid var(--ink)}
-.arch .title {font-size:68px; margin-left:10%;padding-left:36px;border-left:14px solid #845335}
-.arch .heading {padding-left:94px;position:relative}
-.arch .heading:before {content:attr(data-number); position:absolute;left:0;top:7px;border-right:1px solid;padding-right:22px;font:400 38px/1 Georgia}
-.arch .pull {font-family:var(--sans);font-size:36px;border:0;border-left:5px solid;padding:0 0 0 36px}
+/* Full CJK ascenders and descenders need a taller line box in Song faces. */
+:is(.folio,.grove,.beam,.violet) .cover .title {line-height:1.45}
+/* Keep the masthead readable on taller covers. A missing rubric should
+   leave the headline in the same compositional position. */
+.tide .stock:not(:has(>.label)) .title,.grove .stock:not(:has(>.label)) .title {margin-top:auto}
+.tide .stock:is(.long,.medium,:has(.title br)) .art {background:linear-gradient(#010a0eed,transparent 21%,transparent 34%,#001014d9 59%,var(--page) 95%),var(--art) center/cover}
+.grove .stock.long .mast {margin-bottom:46px}
+.grove .stock.long>.label:after {height:36px;margin:22px auto}
