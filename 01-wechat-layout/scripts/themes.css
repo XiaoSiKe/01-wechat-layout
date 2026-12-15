@@ -78,6 +78,13 @@ main:not(:has(.signature)){padding-bottom:90px}
 .beam .heading {margin-left:12%;text-align:right;border-bottom:1px solid var(--hair);padding-bottom:24px}
 .beam .pull {border:0; border-left:2px solid #ddd;padding:0 0 0 36px;width:92%;margin-left:auto}
 :is(.folio,.cobalt,.grove,.arch) {--ink:#161618; --copy:#262629; --sub:#5f5e5a; --hair:#bcbab5; --page:#faf9f5}
+/* The sign-off follows the reading surface, not the cover photograph.
+   Multiply the inverted wordmark against the exact paper color so that
+   only the original letterforms are visible, including their soft edges. */
+:is(.folio,.cobalt,.grove,.arch) .signature {background:var(--page)}
+:is(.folio,.cobalt,.grove,.arch) .slogan {color:#000}
+:is(.folio,.cobalt,.grove,.arch) .english-signature {filter:invert(1);mix-blend-mode:multiply}
+:is(.folio,.cobalt,.grove,.arch) .credits {color:var(--sub)}
 .folio .cover {border-bottom:2px solid; padding-top:46px}
 .folio .mast {padding-bottom:22px; border-bottom:1px solid}
 .folio .art {margin:44px 0; height:53cqw; background:url(CLOUDS) 77% 51% / 128% auto;filter:grayscale(1) contrast(1.13); clip-path:polygon(0 0,63% 0,63% 100%,65% 100%,65% 24%,100% 24%,100% 100%,0 100%)}

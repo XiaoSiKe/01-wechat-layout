@@ -135,6 +135,34 @@ class Browser(unittest.TestCase):
             (self.out / "longimage-render-report.json").read_text(encoding="utf-8")
         )
 
+    def assert_footer(self, im, row, light):
+        # Test final pixels, not just CSS. The English source is white on black.
+        top = round(row["layout"][-1]["y"])
+        paper = im.getpixel((10, top - 20))[:3] if light else (0, 0, 0)
+        self.assertEqual(
+            row["signature_color"], "rgb(0, 0, 0)" if light else "rgb(255, 255, 255)"
+        )
+        self.assertEqual(im.getpixel((10, im.height - 10))[:3], paper)
+        for start, end in [(71, 130), (149, 172)]:
+            area = im.crop((54, top + start, 650, top + end)).convert("RGB")
+            self.assertGreater(
+                sum(n for n, rgb in area.getcolors(65536) if rgb == paper),
+                area.width * area.height * 0.35,
+            )
+            lo, hi = area.convert("L").getextrema()
+            self.assertEqual(lo, 0)
+            self.assertGreater(hi, 215)
+
+    def test_signed_footer(self):
+        m = read_article("# 试读\n\n文末也有署名。")
+        m["scale"] = 1
+        m["sections"][0]["blocks"].append({"type": "signature"})
+        m["credits"] = {"content": "甲", "review": "乙"}
+        for row in self.export(m, "--themes", "grove,orbit")["checks"]:
+            with Image.open(self.out / row["image"]) as im:
+                self.assert_footer(im, row, row["variant"] == "grove")
+            self.assertEqual(row["credits"], ["内容：甲", "审核：乙"])
+
     def test_themes_gallery_slices(self):
         m = read_article((SKILL / "examples/player.md").read_text(encoding="utf-8"))
         m["scale"] = 1
@@ -157,6 +185,7 @@ class Browser(unittest.TestCase):
                     self.assertGreater(sum(hist[:16]), 1000)
                     self.assertGreater(sum(hist[200:]), mark.width * mark.height * 0.5)
             with Image.open(self.out / row["image"]) as im:
+                self.assert_footer(im, row, paper or row["variant"] == "grove")
                 y = 0
                 for f in row["slices"]:
                     with Image.open(self.out / f) as part:

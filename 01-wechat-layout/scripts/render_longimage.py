@@ -337,7 +337,7 @@ def document(manifest, base, accent, theme=None, ink_overrides=None):
     .wx-msg:before{content:"";position:absolute;top:21px;left:-7px;width:14px;height:14px;background:inherit;transform:rotate(45deg)}
     .wx.right .wx-msg:before{left:auto;right:-7px}
     .wx-glow:before{content:"";position:absolute;inset:-32px -20px;z-index:-1;background:radial-gradient(ellipse at 40% 50%,ACCENT 0%,transparent 68%);opacity:.20;mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
-    .signature{margin-top:62px}.slogan{color:#fff!important;font-size:39px;font-weight:700;line-height:1.6;margin:0}.english-signature{display:block;width:628px;max-width:100%;height:auto;margin-top:22px}.credits{font-size:23px;line-height:1.95;color:#aaa;margin:58px 0 0}
+    .signature{margin-top:62px}.slogan{color:#fff;font-size:39px;font-weight:700;line-height:1.6;margin:0}.english-signature{display:block;width:628px;max-width:100%;height:auto;margin-top:22px}.credits{font-size:23px;line-height:1.95;color:#aaa;margin:58px 0 0}
     """.replace("FONT", uri_bytes(font, "font/ttf"))
         .replace("WIDTH", str(width))
         .replace("ACCENT", accent)
@@ -537,7 +537,9 @@ def render(page, m, base, variant, args, out, work):
         raise RuntimeError(f"{name} overflow: {overflow}")
     if not weights or any(int(x["weight"]) < 700 for x in weights):
         raise RuntimeError("Missing or unbold heading")
-    if color and color != "rgb(255, 255, 255)":
+    light_body = theme in {"folio", "cobalt", "grove", "arch"}
+    expected_color = "rgb(0, 0, 0)" if light_body else "rgb(255, 255, 255)"
+    if color and color != expected_color:
         raise RuntimeError("Incorrect signature color")
     if credits and credits != [
         "内容：" + m["credits"]["content"],
